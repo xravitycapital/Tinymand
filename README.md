@@ -4,13 +4,17 @@
 
 **Tinymand. Tiny commands, one tap.**
 
-[官网 / Website](https://xravity.xyz/tinymand/) · [中文指南](Docs/Guide-zh.md) · [Build](#build) · [Toolkits](Docs/Toolkits.md) · [Privacy](Docs/Privacy.md) · [MIT](LICENSE)
+## [↓ 免费下载 Apple 芯片版 · Download for Apple silicon](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.0/Tinymand-1.2.0-arm64.dmg)
 
-Tinymand 1.2.0 · Build 120 · macOS 15+ · Tested on Apple silicon · SwiftUI + AppKit
+**1.2.0**　·　macOS 15+　·　DMG 4.3 MB　·　Developer ID 签名，已通过 Apple 公证
 
-**源码发布**　[获取 1.2.0 源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0)，使用完整 Xcode 在 Mac 上构建。本版不提供安装包。
+打开 DMG，把小令拖入「应用程序」。从那里启动，点菜单栏的星芒，选择一个文件夹或文件。升级前请先退出旧版。
 
-**Source release**　[Get the 1.2.0 source](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0) and build locally with Xcode. No installer is distributed.
+Open the notarized DMG, drag Tinymand to Applications and launch it from there. Click the star in the menu bar to choose your first file or folder. Quit older versions before upgrading.
+
+[安装与校验 / Installation](Docs/Install.md) · [官网演示 / Try the demo](https://xravity.xyz/tinymand/) · [使用手册](Docs/Guide-zh.md) · [Intel Mac / Build from source](#build) · [反馈 / Feedback](https://github.com/xravitycapital/Tinymand/issues/new/choose)
+
+Free to use. No account or subscription. [MIT source](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0) · [Privacy](Docs/Privacy.md)
 
 <table>
 <tr><td width="50%"><img src="Docs/Preview/PadReady-en.png" alt="Open a ready service or stop it separately"></td>
@@ -52,7 +56,7 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 Scripts/package.sh
 ```
 
-If you downloaded the ZIP, extract it and start in the folder containing Package.swift. The result is **dist/Tinymand.app**. Quit the previous version before opening Tinymand. Both versions share the same local library. Move the app to Applications before first use. Open it and click the star in the menu bar. No installation script from the internet, administrator access or reduced macOS security settings are required. The local build is ad hoc signed. A notarized installer is not included in this source release.
+If you downloaded the ZIP, extract it and start in the folder containing Package.swift. The result is **dist/Tinymand.app**. Quit the previous version before opening Tinymand. Both versions share the same local library. Move the app to Applications before first use. Open it and click the star in the menu bar. No installation script from the internet, administrator access or reduced macOS security settings are required. The local build is ad hoc signed. The separately distributed [Apple silicon DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.0/Tinymand-1.2.0-arm64.dmg) is signed with Developer ID and notarized by Apple.
 
 ### Run the tests
 
@@ -71,7 +75,7 @@ Tests use temporary files, Python 3 and local loopback ports. Use the packaged a
 
 升级时请先退出旧版，再打开小令。资料库位置没有变，已有工具、确认记录和常用按键会沿用。
 
-1. 准备装有完整 Xcode 的 Mac。下载源码并解压，在含 Package.swift 的目录运行上面的构建命令。把生成的 **dist/Tinymand.app** 放进“应用程序”。
+1. 在苹果菜单的「关于本机」中查看芯片和系统。Apple M 系列芯片、macOS 15 及以上可[直接下载安装包](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.0/Tinymand-1.2.0-arm64.dmg)。Intel Mac 可以[从源码构建](#build)。
 2. 打开后点菜单栏星芒图标。首次可选择一个文件夹、自动查找一次、直接添加文件或跳过。确认文件来源后，再按一次才执行。
 3. 点“新建空间”安排一套常用按键。同一排就能“分享工具包”和“导入工具包”。接收方可以选择本机文件，导入不会自动运行。
 4. [中文使用说明](Docs/Guide-zh.md) · [工具包操作指南](Docs/Toolkits.md) · [Codex 与 Claude 登记示例](Docs/AGENTS.md)

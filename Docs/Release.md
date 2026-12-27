@@ -4,9 +4,9 @@
 
 Tinymand. Tiny commands, one tap.
 
-构建 120 · MIT · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0)
+构建 120 · MIT · [Apple 芯片版 DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.0/Tinymand-1.2.0-arm64.dmg) · [安装说明](Install.md) · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0)
 
-本次从公开版 1.0.2 直接升级，包含之前预览的网页启动、脚本修复与结果入口。官网和 GitHub 只提供源码，不提供安装包。
+本次从公开版 1.0.2 直接升级，包含之前预览的网页启动、脚本修复与结果入口。Apple 芯片版已使用 Developer ID 签名并通过 Apple 公证。支持 macOS 15 及以上。本次开放二进制下载沿用构建 120，原来的源码包和标签保持不变。
 
 - 第一次使用可选择一个项目文件夹、只查找一次、直接选文件或跳过。老用户沿用原设置。
 - Codex 和 Claude 可登记本机网页、健康检查、输出位置及建议空间。用户先预览确认。再次确认时列出可识别的变化。
@@ -14,13 +14,13 @@ Tinymand. Tiny commands, one tap.
 - 管理中心支持手动备份、预览恢复和批量修复移位脚本。恢复配置不带信任或脚本。
 - 支持日期文件名、长任务通知和手动检查更新。顺序工作流可启动服务、核验归属并等待就绪。
 
-The 1.2.0 source release follows 1.0.2. It includes one-tap local pages, scoped onboarding, assistant registration, change summaries, recent tools, cross-page ordering, manual backups, project repair, variable outputs, optional completion notices, service-aware workflows and manual update checks. Public distribution remains source-only.
+The 1.2.0 source release follows 1.0.2. It includes one-tap local pages, scoped onboarding, assistant registration, change summaries, recent tools, cross-page ordering, manual backups, project repair, variable outputs, optional completion notices, service-aware workflows and manual update checks. A free, Apple-notarized disk image is available for Apple silicon on macOS 15 and later. Intel users can build the MIT-licensed source locally.
 
 ## 安装与升级核对
 
 退出旧版，备份本机资料库。不要同时打开两个版本。新功能使用资料库 v4，旧库首次保存为 v4 时保留 `catalog.before-v4.json`。降级前备份整份目录，旧程序不支持 v4。恢复旧快照会失去快照之后的更改。
 
-使用完整 Xcode 运行 `xcrun swift test`，再按 [构建说明](../README.md#build) 打包。按需使用 `Scripts/distribute.sh` 在本机生成 DMG。签名版使用 Developer ID、强化运行时和可信时间戳。公证模式要求现有钥匙串配置，并校验 Apple 的受理结论和票据。公证等待中断时，根据输出目录的 submission.json 查询原任务，避免重复提交。安装前核对 SHA256.txt，验证磁盘映像，拖入“应用程序”后再从那里启动。不要降低系统安全设置。
+使用完整 Xcode 运行 `xcrun swift test`，再按 [构建说明](../README.md#build) 打包。按需使用 `Scripts/distribute.sh` 在本机生成 DMG。签名版使用 Developer ID、强化运行时和可信时间戳。公证模式要求现有钥匙串配置，并校验 Apple 的受理结论和票据。公证等待中断时，根据输出目录的 submission.json 查询原任务，避免重复提交。自行打包后可用本地 SHA256.txt 校验文件。公开安装包的 SHA256 见发行页。打开磁盘映像，拖入“应用程序”后再从那里启动。不要降低系统安全设置。
 
 [使用手册](Guide-zh.md) · [助手接入](AGENTS.md) · [隐私说明](Privacy.md) · [MIT](../LICENSE)
 

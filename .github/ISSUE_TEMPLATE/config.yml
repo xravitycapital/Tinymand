@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安装指南 / Installation guide
+    url: https://github.com/xravitycapital/Tinymand/blob/main/Docs/Install.md
+    about: 首次使用、升级与校验 / First launch, upgrades and verification
+  - name: 私下报告安全或隐私问题 / Private security or privacy report
+    url: https://github.com/xravitycapital/Tinymand/blob/main/SECURITY.md
+    about: 请勿在公开 Issue 中提交敏感内容 / Keep sensitive details out of public issues
