@@ -25,10 +25,19 @@ struct TerminalTask {
     var receipt: URL
     var requested = Date()
     var started = false
+    var witness:ProcessWitness?
+    var resultRun:ResultRun?
 }
 extension Store {
     func live(_ item: Tool) -> Live {
-        if stopChecks[item.id] != nil || stopping.contains(item.id) { return .closing }
+        if stopChecks[item.id] != nil || stopping.contains(item.id) || (item.localPage != nil && interrupted.contains(item.id)) { return .closing }
+        if pageRequests[item.id] != nil { return .working }
+        if item.localPage != nil {
+            if pageIssues[item.id] != nil { return .degraded }
+            if let report = observations[item.id], report.listening == true {
+                return item.pageReady(report) && webOwners[item.id] != nil ? .ready : .degraded
+            }
+        }
         if processes[item.id] != nil && item.isService && online.contains(item.id) {
             return observations[item.id]?.live ?? .listening
         }
@@ -43,19 +52,21 @@ extension Store {
                      listening:probed.contains(item.id) ? online.contains(item.id) : nil,
                      last:lastRecord(item.id))
     }
-    func busy(_ item: Tool) -> Bool { stopping.contains(item.id) || stopChecks[item.id] != nil || flows[item.id] != nil || currentStep.values.contains(item.id) || processes[item.id] != nil || terminals[item.id] != nil }
-    func openTerminal(_ item: Tool, _ action: Action) throws {
+    func busy(_ item: Tool) -> Bool { pageRequests[item.id] != nil || stopping.contains(item.id) || stopChecks[item.id] != nil || flows[item.id] != nil || currentStep.values.contains(item.id) || processes[item.id] != nil || terminals[item.id] != nil }
+    func openTerminal(_ item: Tool, _ action: Action, resultRun:ResultRun? = nil) throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("TinymandReceipts",isDirectory:true)
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
         let receipt = folder.appendingPathComponent(UUID().uuidString)
         let url = try TerminalBridge.launcher(for:item,action:action,receipt:receipt)
         let app = URL(fileURLWithPath:"/System/Applications/Utilities/Terminal.app")
-        terminals[item.id] = TerminalTask(tool:item,action:action,receipt:receipt)
+        terminals[item.id] = TerminalTask(tool:item,action:action,receipt:receipt,resultRun:resultRun)
         if trouble?.tool == item.id { trouble = nil }
         follow(starting:action == .start ? item : nil)
         NSWorkspace.shared.open([url],withApplicationAt:app,configuration:.init()) { _,error in
             Task { @MainActor in
+                guard self.terminals[item.id]?.receipt == receipt else { return }
                 if let error {
+                    self.pageRequests[item.id] = nil
                     self.terminals[item.id] = nil
                     self.log(Record(tool:item,action:action,result:"终端打开失败",output:error.localizedDescription,failed:true))
                 } else if self.terminals[item.id] != nil {
@@ -77,11 +88,16 @@ extension Store {
                     result = number == 0 ? "执行成功" : ended ? "已取消" : L("退出码 %@", "\(number)")
                     failed = number != 0 && !ended
                 } else if parts[0] == "pid", number > 0, Darwin.kill(number,0) == 0 {
-                    if !task.started { terminals[id]?.started = true }
+                    if !task.started {
+                        terminals[id]?.started = true
+                        terminals[id]?.witness = ProcessWitness(number)
+                    }
                     continue
                 }
             } else if Date().timeIntervalSince(task.requested) < 30 { continue }
             terminals[id] = nil
+            if task.action == .start && result != "执行成功" { pageRequests[id] = nil }
+            finishResult(task.resultRun,success:result == "执行成功")
             try? FileManager.default.removeItem(at:task.receipt)
             if let i = data.history.firstIndex(where:{ $0.tool == id && $0.result == "已交给终端" }) { data.history.remove(at:i) }
             log(Record(tool:task.tool,action:task.action,result:result,failed:failed))
@@ -90,7 +106,7 @@ extension Store {
     }
     func remoteAction(_ item: Tool) {
         if item.isArchived { show(item); return }
-        if item.isService || busy(item) { useControl(item); return }
+        if control(item) == .diagnose || item.isService || busy(item) { useControl(item); return }
         if pending(item) { bring(item); review(item); return }
         if processes[item.id] != nil || flows[item.id] != nil { cancel(item); return }
         if terminals[item.id] != nil {
@@ -104,8 +120,10 @@ extension Store {
         perform(item)
     }
     func actionTitle(_ item: Tool) -> String {
-        if shouldReview(item,intent:control(item)) { return item.reviewTitle }
-        if item.isService || busy(item) { return control(item).label }
+        let intent = control(item)
+        if pageRequests[item.id] != nil { return L("正在准备…") }
+        if shouldReview(item,intent:intent) { return item.reviewTitle }
+        if intent == .diagnose || item.isService || busy(item) { return intent.label }
         if pending(item) { return item.reviewTitle }
         if processes[item.id] != nil || flows[item.id] != nil { return L("中断进程") }
         if terminals[item.id] != nil { return L("终端运行中") }

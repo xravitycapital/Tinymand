@@ -26,7 +26,7 @@ public struct VerifiedService: Equatable, Sendable {
     let start: String
     let listener: Int32
     let command: String
-    private static func query(_ path: String,_ args:[String]) throws -> String {
+    static func query(_ path: String,_ args:[String]) throws -> String {
         let p = Process(), pipe = Pipe()
         p.executableURL = URL(fileURLWithPath:path)
         p.arguments = args
@@ -94,7 +94,7 @@ public struct VerifiedService: Equatable, Sendable {
 }
 
 public enum ControlIntent: Equatable {
-    case start, pause, stop, interrupt, guidance, wait, run
+    case start, pause, stop, interrupt, guidance, wait, run, startPage, openPage, diagnose
     public static func resolve(_ tool: Tool, active:Bool, managed:Bool, terminal:Bool, stopping:Bool) -> Self {
         if stopping { return .wait }
         if active && tool.stopIdentity != nil && tool.stopPath == nil { return .stop }

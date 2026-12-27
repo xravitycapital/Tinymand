@@ -66,6 +66,7 @@ struct EditTool: View {
     @State var service: String
     @State var health: String
     @State var page: String
+    @State private var resultName = ""
     init(item: Tool) {
         _item = State(initialValue:item)
         _service = State(initialValue:item.monitorConfig?.label ?? "")
@@ -106,7 +107,12 @@ struct EditTool: View {
             }.textFieldStyle(.roundedBorder)
             if item.isScript {
                 Rule()
-                Fold(L("高级设置：运行方式、关闭脚本、服务检测")) { advanced }
+                if port.isEmpty && item.stopPath == nil && service.isEmpty && health.isEmpty {
+                    ResultPicker(location:$item.resultLocation,name:$resultName)
+                }
+                Fold(L("高级设置：运行方式、服务和本地网页")) {
+                    ScrollView { advanced.padding(.trailing,8) }.frame(height:257)
+                }
             }
             Rule()
             HStack {
@@ -128,6 +134,14 @@ struct EditTool: View {
                         Monitor(label:service.isEmpty ? nil : service,httpPath:health.isEmpty ? nil : health)
                     do {
                         try item.monitorConfig?.validate(port:item.port)
+                        if item.isService { item.resultLocation = nil }
+                        else if let result = item.resultLocation, result.kind == .folder && !resultName.isEmpty {
+                            guard let file = result.file(named:resultName) else {
+                                store.alert(L("请检查输入"),L("请填写单个文件名，例如 report.pdf。")); return
+                            }
+                            item.resultLocation = file
+                        }
+                        if item.pagePath == nil { item.scriptOpensPage = nil }
                         if !item.isScript && !item.isWorkflow { _ = try item.fingerprint() }
                         if item.isScript && (try? item.files.map(Script.read)) == nil { throw Issue("Invalid script") }
                         store.edit(item)
@@ -147,9 +161,19 @@ struct EditTool: View {
             GridRow { Text(L("停止脚本")); choose(item.stopPath,stop:true) }
             GridRow { Text(L("本地端口")); TextField(L("可选 · 1–65535"),text:$port) }
             GridRow { Text(L("网页路径")); TextField(L("可选，例如 / 或 /dashboard"),text:$page) }
+            if !page.isEmpty {
+                GridRow {
+                    Text(L("启动后"))
+                    Toggle(L("脚本会自行打开网页，小令无需再打开"),isOn:Binding(get:{ item.scriptOpensPage == true },set:{ item.scriptOpensPage = $0 ? true : nil }))
+                }
+            }
             GridRow { Text("launchd"); TextField(L("可选 · com.example.service"),text:$service) }
-            GridRow { Text("HTTP"); TextField(L("可选 · /health"),text:$health) }
+            GridRow { Text(L("健康检查")); TextField(L("可选 · /health"),text:$health) }
         }.textFieldStyle(.roundedBorder)
+        if !page.isEmpty {
+            Text(L("网页就绪后打开一次。检测到脚本自带打开命令时，小令会跳过自动打开。"))
+                .font(.caption).foregroundStyle(Color.muted).fixedSize(horizontal:false,vertical:true)
+        }
         Text(L("需要输入或按键的脚本请使用终端。只监测当前用户的 launchd 服务和 127.0.0.1。保存配置后会定期发送本地 GET 请求，请仅填写只读健康检查路径。"))
             .font(.system(size:12)).foregroundStyle(Color.muted).lineSpacing(4).fixedSize(horizontal:false,vertical:true)
     }
@@ -222,7 +246,7 @@ struct Preferences: View {
             Section {
                 Toggle(isOn:$store.data.keepLogs) { Text(L("保存运行输出")); Text(L("只存在本机，可能包含敏感信息")) }
                     .onChange(of:store.data.keepLogs) { _,_ in store.save() }
-            } footer: { note(L("小令") + " " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.2")) }
+            } footer: { note(L("小令") + " " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0")) }
         }.formStyle(.grouped).toggleStyle(.switch).scrollContentBackground(.hidden)
             .background(Color.canvas).tint(.sea).frame(width:500)
     }

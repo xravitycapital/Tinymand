@@ -84,6 +84,7 @@ extension Store {
                                 }
                             }
                             try Task.checkCancellation()
+                            let resultRun = beginResult(step)
                             let outcome: Completion = try await withCheckedThrowingContinuation { continuation in
                                 do {
                                     self.processes[step.id] = try ManagedRunner().start(step,action:.start) {
@@ -93,7 +94,8 @@ extension Store {
                                 } catch { continuation.resume(throwing:error) }
                             }
                             processes[step.id] = nil
-                            let ok = outcome.status == 0 && !outcome.signaled
+                            let ok = outcome.status == 0 && !outcome.signaled && !Task.isCancelled
+                            finishResult(resultRun,success:ok)
                             log(Record(tool:step,action:.start,result:ok ? "执行成功" : L("退出码 %@", "\(outcome.status)"),output:outcome.output,failed:!ok))
                             try Task.checkCancellation()
                             if !ok { throw Issue("Step failed · " + step.title) }

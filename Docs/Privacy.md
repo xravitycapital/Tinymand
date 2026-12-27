@@ -1,4 +1,4 @@
-# 小令 Tinymand 1.0 · 数据与权限
+# 小令 Tinymand 1.1 · 数据与权限
 
 小令无账号体系、广告、遥测或云同步。运行脚本和打开应用会使用当前用户的权限。工具本身可能联网或读写文件。请先检查目标和它的依赖。
 
@@ -6,6 +6,9 @@
 | --- | --- |
 | 工具资料 | 用户资料库 本机的应用支持目录（保留升级前的位置） 的 catalog.json 保存绝对路径、标题、外观、运行配置、对话标题及 ID、信任摘要与记录。新资料库首次打开会自动查找一次当前用户的本地 .command。可停止。 |
 | 本机监测 | 可选检查 127.0.0.1 的 TCP 端口和指定 GET 路径，只使用状态码，不跟随跳转，不保存正文。对当前 GUI 用户的 launchd 标签只读查询，不修改服务。只在打开界面、手动刷新和操作之后检查。仅填写没有副作用的接口。 |
+| 一键打开 | 在本机核对监听端口、当前用户进程、父进程及启动时间，必要时核对已配置的服务规则。只在内存中保留本次会话的进程标识。就绪后可将配置的本地网页交给默认浏览器。浏览器可按自身设置保存历史、使用 Cookie 或跟随网页跳转。 |
+| 结果位置 | 固定路径和类型只保存在本机资料库，不写入工具包、布局或小组件。只比较指定位置的类型、文件标识、大小和修改时间，不读取报表内容、不遍历目录。 |
+| 运行前求助 | 可预览并手动复制检查结论。默认不含脚本内容、完整路径、运行日志或对话。不会自动发送或安装软件。 |
 | 新工具提醒 | 默认开启。由 macOS 的文件变动通知告诉小令主目录和用户添加的目录里出现了新的 .command。只看文件名，不读其他文件，跳过资源库、废纸篓和隐藏目录。只有新的 .command 会像首次查找一样读取并分类。偏好域里保存一个变动编号，用来补上应用关闭期间的新文件。可在设置里关闭。 |
 | 聚焦搜索 | 默认开启。把工具名称、短名、分类登记到本机的系统搜索索引。不含路径、对话内容和报错。关闭设置会删除登记。 |
 | 桌面小组件 | 资料库目录里的 widget.json 只有最前面 6 个按键的名称、图标和编号。小组件在沙盒里运行，只能读这一个文件。 |
@@ -25,6 +28,9 @@
 小令不把弹窗输入写入资料库或命令行参数。弹窗模式不保留标准输出和错误输出，以免原脚本回显输入。原脚本本身仍然可以保存或发送收到的数据。不要填写敏感信息。试运行使用普通后台运行权限和日志规则，会产生实际效果。
 
 ## English summary
+
+A local page opens in your default browser after listener checks. The browser’s own history, cookies and redirect behavior apply. Process identities stay in memory. Output locations stay in the local library. Tinymand compares file metadata at the configured path without reading the report or walking a folder. Neither output locations nor browser preferences are exported to toolkits. A preflight help request is previewed and copied manually.
+
 
 New libraries search accessible local locations for user-owned .command files once at first launch. This can be stopped. Scripts are not run by discovery. Tinymand stores tool metadata, local paths, optional chat references, approval fingerprints and run history on this Mac. With your permission, it also reads local Codex, Claude Code, Cursor and OpenCode records to explain where a script came from. It keeps the title and short excerpts, masks common credential formats, uploads nothing, and deletes them when you turn the setting off. There are no analytics or cloud sync. New-tool notices use the macOS file-change log and look at names only. Spotlight receives tool names, short labels and categories. It excludes notes and paths. The widget reads one file with the names and looks of your first six keys. A prepared repair request is only copied when you press Copy. Optional checks target IPv4 loopback and the current user’s launchd jobs. Scripts and external apps run under your account and may have their own network or data behavior. Layouts retain visible labels, appearance, order and references between steps. Inspect labels before sharing. Local history and migration backups may contain private information.
 

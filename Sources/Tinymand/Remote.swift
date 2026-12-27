@@ -96,7 +96,7 @@ struct Remote: View {
                 }.padding(.horizontal,12).padding(.bottom,11)
             }
             if store.discovery != nil { DiscoveryBanner(compact:true).padding(.horizontal,12).padding(.bottom,10) }
-            if !editing && !listing { news }
+            if !editing && (!listing || store.completedResult != nil) { news }
             if editing { keys }
             else if searching {
                 if let hint = found.hint { Text(hint).font(.system(size:11.5)).foregroundStyle(Color.muted).lineLimit(1).padding(.horizontal,16).padding(.bottom,6) }
@@ -117,7 +117,9 @@ struct Remote: View {
     /// What needs a look right now. A failure comes before something new.
     @ViewBuilder private var news: some View {
         let fresh = store.data.arrived
-        if let record = store.trouble { TroubleCard(record:record).padding(.horizontal,12).padding(.bottom,10) }
+        if let result = store.completedResult, store.currentRecord(result.run.id)?.resultLocation == result.run.location {
+            ResultCard(result:result).padding(.horizontal,12).padding(.bottom,10)
+        } else if let record = store.trouble { TroubleCard(record:record).padding(.horizontal,12).padding(.bottom,10) }
         else if let first = fresh.first { ArrivalCard(item:first,others:fresh.count-1).padding(.horizontal,12).padding(.bottom,10) }
     }
 
@@ -253,6 +255,7 @@ struct Remote: View {
         let rows = rows
         guard let item = rows.first(where:{ $0.id == marked }) ?? rows.first else { return }
         // Return starts things. Stopping stays a deliberate click on the button.
+        if store.control(item) == .openPage { store.requestPage(item); return }
         if store.active(item) || store.offersBoth(item) { store.show(item); return }
         reset()
         store.from(.pad) { store.remoteAction(item) }
@@ -328,6 +331,8 @@ struct PadRow: View {
             .help(item.title + "\n" + compactPath(item.path))
             .accessibilityElement(children:.contain).accessibilityLabel(item.title + " · " + L(store.live(item).title))
             .contextMenu {
+                if store.canOfferClose(item) { Button(store.webCloseTitle(item)) { store.closeWeb(item) } }
+                if let location = item.resultLocation { Button(location.button) { store.revealResult(item.id,location) } }
                 Button(L("显示详情")) { store.show(item) }
                 Button(store.data.isPinned(item) ? L("移出常用") : L("放到遥控器")) { store.toggle(item) }
             }
@@ -423,6 +428,17 @@ struct KeyTile: View {
                 .help(hint)
                 .accessibilityLabel(spokenTitle + "，" + L(value.title) + "，" + actionText)
                 .disabled((editing && store.busy(item)) || (!editing && store.control(item) == .wait))
+            if !editing && store.canOfferClose(item) {
+                HStack {
+                    Spacer()
+                    Button { store.from(.pad) { store.closeWeb(item) } } label: {
+                        Text(store.webCloseTitle(item)).font(.system(size:11,weight:.medium))
+                            .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal,5).frame(maxWidth:52,minHeight:24)
+                            .background((on ? Color.litInk : .ink).opacity(0.09),in:Capsule()).contentShape(Capsule())
+                    }.buttonStyle(.plain).foregroundStyle(on ? Color.litInk : .ink)
+                        .accessibilityLabel(item.displayKey + " · " + store.webCloseTitle(item))
+                }.padding(.trailing,6).padding(.bottom,5)
+            }
             if both {
                 HStack(spacing:14) {
                     word(L("启动")) { store.perform(item) }
@@ -442,18 +458,14 @@ struct KeyTile: View {
         }.onHover { hover = $0 }.contextMenu {
             Text(item.title)
             Button(store.actionTitle(item)) { press() }
-            if !store.pending(item) && !store.busy(item) && item.stopPath != nil && !store.online.contains(item.id) {
+            if item.localPage == nil && !store.pending(item) && !store.busy(item) && item.stopPath != nil && !store.online.contains(item.id) {
                 Button(L("停止服务…")) { store.perform(item,action:.stop) }
             }
             Divider()
             Button(L("显示详情")) { store.show(item) }
             Button(L("编辑按键…")) { editKey() }.disabled(store.busy(item))
-            if let page = item.localPage, store.observations[item.id]?.listening == true, !store.pending(item) {
-                Button(L("打开本地网页")) {
-                    guard (try? Script.verified(item)) != nil,let port = item.port,LocalPort().check(port:port) else { store.refreshStatus(); return }
-                    NSWorkspace.shared.open(page)
-                }
-            }
+            if store.canOfferClose(item) { Button(store.webCloseTitle(item)) { store.closeWeb(item) } }
+            if let location = item.resultLocation { Button(location.button) { store.revealResult(item.id,location) } }
             Button(store.data.isPinned(item) ? L("移出常用") : L("加入常用")) { store.toggle(item) }
         }
     }
@@ -472,10 +484,11 @@ struct KeyTile: View {
             Text(item.displayKey).font(.system(size:13,weight:.semibold)).foregroundStyle(on ? Color.litInk : .ink).lineLimit(1).minimumScaleFactor(0.85).truncationMode(.middle)
             Group {
                 if editing || both { Text(" ") }
-                else if value == .failure && !first {
+                else if value == .failure && !first && store.control(item) == .run {
                     ViewThatFits(in:.horizontal) { Text(L(value.title) + " · " + L("重试")); Text(L("重试")) }.foregroundStyle(Color.warn)
                 } else { Text(store.actionTitle(item)).foregroundStyle(on ? (hover ? Color.litInk : .litMuted) : hover ? .ink : .muted) }
-            }.font(Self.small).lineLimit(1).minimumScaleFactor(0.85).padding(.top,1)
+            }.font(Self.small).lineLimit(1).minimumScaleFactor(0.77)
+                .padding(.trailing, !editing && store.canOfferClose(item) ? 48 : 0).padding(.top,1)
         }.padding(11).frame(maxWidth:.infinity,alignment:.leading).frame(height:Self.height).contentShape(Rectangle())
     }
     /// The words when they fit beside the sign, otherwise just the light.

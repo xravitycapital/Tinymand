@@ -79,7 +79,7 @@ public struct Library: Sendable {
             if !FileManager.default.fileExists(atPath:backup.path) { try FileManager.default.copyItem(at:catalog,to:backup) }
         }
         try updated.validateSpaces()
-        let v3 = value.version >= 3 || value.workspaces != nil || value.items.contains { $0.pagePath != nil }
+        let v3 = value.version >= 3 || value.workspaces != nil || value.items.contains { $0.pagePath != nil || $0.resultLocation != nil }
         if v3 && value.version < 3 && FileManager.default.fileExists(atPath:catalog.path) {
             let backup = folder.appendingPathComponent("catalog.before-v3.json")
             if !FileManager.default.fileExists(atPath:backup.path) { try FileManager.default.copyItem(at:catalog,to:backup) }

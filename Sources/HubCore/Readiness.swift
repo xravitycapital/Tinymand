@@ -6,7 +6,9 @@ public struct Readiness: Equatable,Sendable {
     public var risks:Set<String> = []
     public var blocked = false
     public var missingFiles:Bool = false
-    public var hasConcerns:Bool { blocked || missingFiles || !missing.isEmpty }
+    public var missingInterpreter = false
+    public var preventsLaunch:Bool { blocked || missingFiles || missingInterpreter }
+    public var hasConcerns:Bool { preventsLaunch || !missing.isEmpty }
     public init() {}
     public static func inspect(_ tool:Tool) -> Readiness {
         var report = Readiness()
@@ -19,6 +21,7 @@ public struct Readiness: Equatable,Sendable {
             if let start = lines.first, start.hasPrefix("#!") {
                 let header = start.dropFirst(2).split(whereSeparator:\.isWhitespace)
                 if let interpreter = header.first, interpreter.hasPrefix("/"), !FileManager.default.isExecutableFile(atPath:String(interpreter)) {
+                    report.missingInterpreter = true
                     report.missing.append(URL(fileURLWithPath:String(interpreter)).lastPathComponent)
                 }
                 if header.first == "/usr/bin/env", let cmd = header.dropFirst().first, !cmd.hasPrefix("-"), ToolKit.needsInstall(String(cmd)) {

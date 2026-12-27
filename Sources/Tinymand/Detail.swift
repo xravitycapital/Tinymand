@@ -41,36 +41,34 @@ struct Detail: View {
                         Text(L(item.category) + (item.note.isEmpty ? "" : " · " + item.note)).font(.system(size:13)).foregroundStyle(Color.muted).lineSpacing(3)
                             .textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
                     }.frame(maxWidth:.infinity,alignment:.leading).padding(.top,8)
-                    primary(running:running,pending:pending)
-                    if let page = item.localPage, store.observations[item.id]?.listening == true, !pending {
-                        Button {
-                            guard (try? Script.verified(item)) != nil, let port = item.port, LocalPort().check(port:port) else {
-                                store.refreshStatus(); store.tell(L("请刷新后再试。")); return
-                            }
-                            NSWorkspace.shared.open(page)
-                        } label: { Label(L("打开本地网页"),systemImage:"safari").frame(maxWidth:.infinity) }
-                        .help(page.absoluteString).buttonStyle(ActionStyle(primary:false))
+                    primary(running:running)
+                    if store.canOfferClose(item) {
+                        Button { store.closeWeb(item) } label: {
+                            Label(store.webCloseTitle(item),systemImage:"stop.circle").frame(maxWidth:.infinity)
+                        }.buttonStyle(ActionStyle(primary:false))
                     }
-                    if item.isScript, let checks = store.facts[item.id]?.readiness, checks.hasConcerns {
+                    if item.isScript { RunChecks(item:item) }
+                    if let location = item.resultLocation, !item.isService {
                         VStack(alignment:.leading,spacing:5) {
-                            Label(L("运行前检查"),systemImage:"exclamationmark.triangle").foregroundStyle(Color.sea)
-                            if checks.missingFiles { Text(L("文件无法读取，请检查位置或重新连接硬盘。")) }
-                            else {
-                                if checks.blocked { Text(L("文件没有执行权限，请核对来源和运行方式。")) }
-                                if !checks.missing.isEmpty { Text(L("常用路径里找不到 %@。请先核对运行环境。",checks.missing.joined(separator:", "))) }
-                            }
-                        }.font(.callout).fixedSize(horizontal:false,vertical:true)
+                            Text(L("结果位置")).font(.callout.weight(.medium))
+                            Text(compactPath(location.path)).font(.caption).lineLimit(2).truncationMode(.middle)
+                                .textSelection(.enabled).foregroundStyle(Color.muted)
+                            if location.available {
+                                Button(location.button) { store.revealResult(item.id,location) }
+                                    .buttonStyle(.plain).foregroundStyle(Color.link)
+                            } else { Text(L("找不到结果，请检查结果位置。")).font(.caption).foregroundStyle(Color.muted) }
+                        }
                     }
                     if item.isService && !store.notice.isEmpty {
                         Text(store.notice).font(.callout).foregroundStyle(Color.muted)
                     }
-                    if store.changed.contains(item.id) {
+                    if store.changed.contains(item.id) && store.control(item) != .diagnose {
                         if let prior = item.approvedSignals,let report = store.facts[item.id]?.readiness {
                             let new = report.risks.subtracting(prior).sorted().map { L($0) }
                             if !new.isEmpty { Text(L("新增提示：%@",new.joined(separator:" · "))).foregroundStyle(Color.warn) }
                         }
                         Text(L("文件内容变了，需要你重新确认一次。")).font(.callout).foregroundStyle(Color.muted)
-                    } else if pending && !item.isArchived && !store.active(item) {
+                    } else if pending && store.control(item) != .diagnose && !item.isArchived && !store.active(item) {
                         Text(L("第一次用要先看一眼文件。确认不会运行它。")).font(.callout).foregroundStyle(Color.muted)
                     }
                     if item.mode == .terminal && item.stopIdentity == nil && running {
@@ -131,7 +129,7 @@ struct Detail: View {
         guard item.isScript, !item.isArchived, item.mode == .terminal, !store.active(item) else { return false }
         return [.canRunQuietly,.inputForm].contains(store.facts[item.id]?.advice)
     }
-    @ViewBuilder private func primary(running: Bool, pending: Bool) -> some View {
+    @ViewBuilder private func primary(running: Bool) -> some View {
         if item.isArchived {
             Button { store.shelve(item) } label: { Text(L("恢复显示")).frame(maxWidth:.infinity) }.buttonStyle(ActionStyle(height:40))
         } else if store.terminals[item.id] != nil && !item.isService {
@@ -140,9 +138,10 @@ struct Detail: View {
             LiveAction(item:item).frame(height:42).clipShape(RoundedRectangle(cornerRadius:8))
         } else {
             let shown = store.control(item)
-            Button { store.pressShown(item,intent:shown,reviewOnly:pending) } label: {
-                Label(pending ? item.reviewTitle : store.actionTitle(item),systemImage:pending ? "hand.tap" : store.control(item) == .run ? item.runIcon : store.control(item).icon).frame(maxWidth:.infinity)
-            }.buttonStyle(ActionStyle(height:42)).disabled(!pending && store.control(item) == .wait)
+            let first = store.shouldReview(item,intent:shown)
+            Button { store.pressShown(item,intent:shown,reviewOnly:first) } label: {
+                Label(store.actionTitle(item),systemImage:first ? "hand.tap" : shown == .run ? item.runIcon : shown.icon).frame(maxWidth:.infinity)
+            }.buttonStyle(ActionStyle(height:42)).disabled(shown == .wait)
         }
     }
     @ViewBuilder private func steps(running: Bool) -> some View {

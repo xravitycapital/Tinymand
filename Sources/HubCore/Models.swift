@@ -19,6 +19,9 @@ public struct Tool: Codable, Identifiable, Equatable, Sendable {
     public var action: ToolAction?
     public var monitorConfig: Monitor?
     public var pagePath: String?
+    /// These preferences only make sense on the Mac where they were chosen.
+    public var scriptOpensPage: Bool?
+    public var resultLocation: ResultLocation?
     public var approvedSignals:[String]?
     public var stopIdentity: StopIdentity?
     public var archivedAt: Date?

@@ -34,6 +34,38 @@ import HubCore
         try! ready.data.updateSpace(id:nil,name:lang == "en" ? "Teaching" : "教学",members:[activeKeys[4],activeKeys[2]])
         try! ready.data.updateSpace(id:nil,name:spaceName,members:activeKeys)
         save("Pad",ready) { Remote() }
+        // The 1.1 examples use the real pad views and an isolated output file.
+        let personal = demo.store()
+        personal.data = ready.data
+        personal.online.removeAll()
+        personal.data.items[0].pagePath = "/"
+        personal.observations[activeKeys[0]] = Observation(listening:false)
+        let output = root.appendingPathComponent(lang == "en" ? "Weekly report.pdf" : "本周报表.pdf")
+        personal.data.items[2].resultLocation = ResultLocation(path:output.path,kind:.file)
+        personal.data.items[1].title = lang == "en" ? "Publish notes" : "发布笔记"
+        personal.data.items[2].title = lang == "en" ? "Weekly report" : "本周报表"
+        personal.data.history = []
+        let run = personal.beginResult(personal.data.items[2])
+        try! Data("Example".utf8).write(to:output)
+        personal.finishResult(run,success:true)
+        save("PadResult",personal) { Remote() }
+        personal.completedResult = nil
+        // Display-only state. This preview process supplies its own identity, with no network or service.
+        personal.webOwners[activeKeys[0]] = ProcessWitness(getpid())
+        personal.online.insert(activeKeys[0])
+        personal.observations[activeKeys[0]] = Observation(listening:true)
+        save("PadReady",personal) { Remote() }
+        let missing = personal.data.items[2]
+        let moved = root.appendingPathComponent("Demo/Notes/Weekly.command")
+        try! FileManager.default.moveItem(atPath:missing.path,toPath:moved.path)
+        personal.facts = ToolFacts.collect(personal.data.items)
+        personal.from(.pad) { personal.diagnose(missing) }
+        save("PadDiagnosis",personal) { Remote() }
+        let repair = try! ScriptRepair(missing,start:moved.path,stop:nil,in:personal.data)
+        save("PadRepair",personal) {
+            FirstUse(item:repair.candidate,files:repair.scripts,repair:repair).environment(\.padWidth,Remote.width)
+        }
+        try! FileManager.default.moveItem(atPath:moved.path,toPath:missing.path)
         let longName = demo.store(); longName.data = ready.data
         try! longName.data.updateSpace(id:nil,name:lang == "en" ? "Writing and publishing desk" : "课程设计与教学工具箱",members:activeKeys)
         save("PadLong",longName) { Remote() }

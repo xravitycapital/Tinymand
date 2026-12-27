@@ -4,6 +4,9 @@ import HubCore
 extension ControlIntent {
     var label: String {
         switch self {
+        case .startPage: L("启动并打开")
+        case .openPage: L("打开")
+        case .diagnose: L("查看原因")
         case .start: L("启动服务")
         case .stop: L("关闭服务")
         case .pause: L("暂停服务")
@@ -15,7 +18,9 @@ extension ControlIntent {
     }
     var icon: String {
         switch self {
-        case .start,.run: "play.fill"
+        case .openPage: "safari"
+        case .diagnose: "exclamationmark.circle"
+        case .start,.run,.startPage: "play.fill"
         case .pause: "pause.fill"
         case .stop,.interrupt: "stop.fill"
         case .guidance: "questionmark.circle"
@@ -25,6 +30,9 @@ extension ControlIntent {
 }
 extension Store {
     func control(_ item: Tool) -> ControlIntent {
+        if item.isScript && !busy(item), let report = facts[item.id]?.readiness,
+           needsRepair(item,report) { return .diagnose }
+        if item.localPage != nil { return webIntent(item) }
         let connected = observations[item.id]?.hasEvidence == true || online.contains(item.id)
         let unresolved = item.isService && !connected && (live(item) == .unprobed || live(item) == .unknown)
         let transient = stopping.contains(item.id) || stopChecks[item.id] != nil
@@ -75,7 +83,9 @@ extension Store {
         guard let item = data.items.first(where:{ $0.id == original.id }) else { return }
         switch control(item) {
         case .wait: return
-        case .start, .run:
+        case .diagnose: diagnose(item)
+        case .openPage: requestPage(item)
+        case .startPage, .start, .run:
             if pending(item) { bring(item); review(item); return }
             perform(item)
         case .interrupt: cancel(item)
@@ -108,7 +118,7 @@ extension Store {
             } else { present(.edit(item)) }
         }
     }
-    private func closeIdentified(_ item:Tool) {
+    func closeIdentified(_ item:Tool) {
         guard !stopping.contains(item.id),online.contains(item.id) else { refreshStatus(); return }
         stopping.insert(item.id)
         Task {
@@ -145,6 +155,7 @@ extension Store {
             guard let item = data.items.first(where:{ $0.id == id }) else { stopChecks[id] = nil; continue }
             if let report = reports[id],!report.hasEvidence, [.offline,.waiting,.unloaded].contains(report.live) {
                 stopChecks[id] = nil
+                if item.localPage != nil { resetWeb(id) }
                 let result = item.stopName == "暂停" ? L("已暂停") : L("已关闭")
                 log(Record(tool:item,action:.stop,result:result))
                 tell(item.displayKey + " · " + result)
@@ -179,7 +190,7 @@ struct LiveAction: View {
         } else {
             let intent = store.control(item)
             let first = store.shouldReview(item,intent:intent)
-            let label = first ? item.reviewTitle : intent == .run ? item.runTitle : intent.label
+            let label = store.actionTitle(item)
             part(item,label,first ? "hand.tap" : intent == .run ? item.runIcon : intent.icon,.ink) { store.pressShown(item,intent:intent,reviewOnly:first) }
                 .disabled(intent == .wait)
         }
@@ -203,6 +214,7 @@ struct FirstUse: View {
     let files: [Script]
     var returnToFlow:(()->Void)? = nil
     var forSharing = false
+    var repair:ScriptRepair?
     @State private var expanded = Set<String>()
     @State private var length: CGFloat = 200
     @State var done = false
@@ -223,7 +235,7 @@ struct FirstUse: View {
             HStack(spacing:12) {
                 Glyph(item:item,size:40)
                 VStack(alignment:.leading,spacing:3) {
-                    Text(store.changed.contains(item.id) ? L("「%@」的文件变了",item.displayKey) : L("第一次使用「%@」",item.displayKey)).font(.title2.bold()).lineLimit(2)
+                    Text(repair != nil ? L("确认新文件") : store.changed.contains(item.id) ? L("「%@」的文件变了",item.displayKey) : L("第一次使用「%@」",item.displayKey)).font(.title2.bold()).lineLimit(2)
                     Text(files.count > 1 ? L("下面的文件是你认识的吗？") : L("这个文件是你认识的吗？")).foregroundStyle(Color.muted)
                 }
             }
@@ -244,6 +256,8 @@ struct FirstUse: View {
                     let more = Set(files.flatMap(\.risks)).subtracting(prior).sorted().map { L($0) }
                     if !more.isEmpty { Text(L("新增提示：%@",more.joined(separator:" · "))).foregroundStyle(Color.warn) }
                 }
+                if repair != nil { Text(L("保留原按键、工作空间和历史。确认不会运行脚本。")).foregroundStyle(Color.sea) }
+                if let page = item.localPage { Text(page.absoluteString).font(.caption).foregroundStyle(Color.muted).textSelection(.enabled) }
                 if let config = item.monitorConfig {
                     Text([config.label,config.httpPath.map { "GET 127.0.0.1:" + String(item.port ?? 0) + $0 }].compactMap{$0}.joined(separator:" · ")).foregroundStyle(Color.muted)
                 }
@@ -251,11 +265,15 @@ struct FirstUse: View {
                     .foregroundStyle(Color.muted)
             }.font(.callout).fixedSize(horizontal:false,vertical:true)
             HStack {
-                Text(forSharing ? L("仅在本机确认。返回后仍需勾选源码。") : L("确认不会运行它")).font(.caption).foregroundStyle(Color.muted)
-                    .fixedSize(horizontal:false,vertical:true)
+                if repair == nil {
+                    Text(forSharing ? L("仅在本机确认。返回后仍需勾选源码。") : L("确认不会运行它")).font(.caption).foregroundStyle(Color.muted)
+                        .fixedSize(horizontal:false,vertical:true)
+                }
                 Spacer()
                 Button(L("取消")) { if let returnToFlow { returnToFlow() } else { store.sheet = nil } }.buttonStyle(ActionStyle(primary:false)).keyboardShortcut(.cancelAction)
-                if offerForm {
+                if let repair {
+                    Button(L("确认并保留按键")) { store.commitRepair(repair) }.buttonStyle(ActionStyle()).disabled(!ready)
+                } else if offerForm {
                     Button(L("启用弹窗输入")) { store.switchMode(item,to:.form) }.buttonStyle(ActionStyle())
                 } else {
                     Button(L("我认识，确认")) { if store.approve(item,files) { if let returnToFlow { returnToFlow() } else { done = true } } }.buttonStyle(ActionStyle()).disabled(!ready)
@@ -281,7 +299,7 @@ struct FirstUse: View {
                 Label(L("可能会：%@",file.risks.map { L($0) }.joined(separator:"、")),systemImage:"exclamationmark.triangle")
                     .foregroundStyle(Color.ink).font(.callout)
             }
-            let now = store.data.items.first { $0.id == item.id } ?? item
+            let now = repair == nil ? (store.currentRecord(item.id) ?? item) : item
             StoryCard(item:now,path:file.path,clues:Clue.read(file.source),place:Place(file.path),compact:true).padding(.vertical,3)
             let open = expanded.contains(file.path)
             Button { if open { expanded.remove(file.path) } else { expanded.insert(file.path) } } label: {

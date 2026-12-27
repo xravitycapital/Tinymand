@@ -141,6 +141,7 @@ struct PanelContent: View {
             case .importKit(let kit): ImportKit(kit:kit)
             case .layout(let layout): ImportLayout(layout:layout)
             case .key(let item): KeyEditor(item:item)
+            case .diagnosis(let item,let report,let issue): Diagnosis(item:item,report:report,issue:issue)
             case .fix(let item,let record): HandoffSheet(item:item,record:record)
             case .history: History()
             case .names: NamesPanel()

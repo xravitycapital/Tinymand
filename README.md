@@ -6,20 +6,24 @@
 
 [官网 / Website](https://xravity.xyz/tinymand/) · [中文指南](Docs/Guide-zh.md) · [Build](#build) · [Toolkits](Docs/Toolkits.md) · [Privacy](Docs/Privacy.md) · [MIT](LICENSE)
 
-Tinymand 1.0.2 · macOS 15+ · Tested on Apple silicon · SwiftUI + AppKit
+Tinymand 1.1.0 · Build 110 · macOS 15+ · Tested on Apple silicon · SwiftUI + AppKit
 
-**源码发布**　[获取 v1.0.2 源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.0.2)，使用完整 Xcode 在本机构建。暂无安装包下载。
+**源码发布**　[获取 1.1.0 源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.1.0)，使用完整 Xcode 在 Mac 上构建。本版不提供安装包。
 
-**Source release**　[Get the v1.0.2 source](https://github.com/xravitycapital/Tinymand/releases/tag/v1.0.2) and build locally with Xcode. No installer is distributed.
+**Source release**　[Get the 1.1.0 source](https://github.com/xravitycapital/Tinymand/releases/tag/v1.1.0) and build locally with Xcode. No installer is distributed.
 
 <table>
-<tr><td width="44%"><img src="Docs/Preview/Pad-en.png" alt="Menu bar workspace with six native controls"></td>
-<td width="56%"><img src="Docs/Preview/ImportKit-en.png" alt="A toolkit being reviewed before import"></td></tr>
+<tr><td width="50%"><img src="Docs/Preview/PadReady-en.png" alt="Open a ready service or stop it separately"></td>
+<td width="50%"><img src="Docs/Preview/PadResult-en.png" alt="Show a new report in Finder"></td></tr>
 </table>
 
 Screenshots use simulated tools. No account, cloud database or AI API key is needed.
 
-**New in 1.0.2** · The highlighted row, details and button now stay in sync. Review scripts directly from the share sheet without running them. Choose **New space**, **Share toolkit** or **Import toolkit** right on the pad. Pinned tools follow the pad order. A repeat import can open the existing workspace without copying its scripts.
+## New in 1.1
+
+- **Start & Open.** Under Library → Edit → Advanced, enter a local port and page path. Add a read-only health path if available. Once the script is approved, the pad waits up to 60 seconds for a verified listener and a successful health response before opening the page. Reopen it with **Open**. Stopping is separate and requires confirmation. For launchers that open their own browser, select **The script opens the page itself**.
+- **Repair a moved script.** Select **Details → Choose File Again**, review the files and press **Confirm & Keep Key**. The original key, workspaces and history stay in place. Review never launches a script. [Preview the check](Docs/Preview/PadDiagnosis-en.png) and [the review](Docs/Preview/PadRepair-en.png).
+- **Find the result.** For a non-service script, choose a file or folder under **Edit → Output**. A file name inside the chosen folder can be set before the first run. After success, a Finder button leads to that location. An old or missing file is never labeled as newly created.
 
 ## What it does
 
@@ -32,7 +36,7 @@ Screenshots use simulated tools. No account, cloud database or AI API key is nee
 
 ## Build
 
-This release is distributed as source. Use a Mac with macOS 15 or later and full Xcode. The release build was tested on Apple silicon with Apple Swift 6.3. Install and open Xcode once to finish its setup. The project uses no third-party Swift packages.
+Use a Mac with macOS 15 or later and full Xcode. Local builds use Apple Swift 6.3 on Apple silicon. Install and open Xcode once to finish its setup. The project uses no third-party Swift packages.
 
 ```bash
 # From the extracted source folder containing Package.swift
@@ -55,7 +59,7 @@ Tests use temporary files, Python 3 and local loopback ports. Use the packaged a
 
 ## 中文上手
 
-1.0.2 修复了按键提示与实际操作不一致的问题。分享时可直接确认脚本，确认不会执行或自动分享。导入副本会显示来源，同名工具会标明区别。
+1.1 的遥控器可以[一键打开本地网页](Docs/Preview/PadReady-zh-Hans.png)、[找回移位的脚本](Docs/Preview/PadDiagnosis-zh-Hans.png)，还能在运行后[直接找到结果](Docs/Preview/PadResult-zh-Hans.png)。设置和故障处理见[使用手册](Docs/Guide-zh.md)。
 
 升级时请先退出旧版，再打开小令。资料库位置没有变，已有工具、确认记录和常用按键会沿用。
 

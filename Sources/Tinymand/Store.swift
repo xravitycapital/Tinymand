@@ -37,12 +37,12 @@ enum SectionID: Hashable {
 enum Panel: Identifiable {
     case flow(Tool), target(Tool), layout(HubCore.Layout), input(Tool, NamePrompt)
     case space(Workspace?), exportKit(UUID?), importKit(ToolKit)
-    case fix(Tool,HubCore.Record)
+    case fix(Tool,HubCore.Record), diagnosis(Tool,Readiness,PageIssue?)
     case review(Tool,[Script]), edit(Tool), key(Tool), source(Tool,String), history, names
     /// Short steps finish inside the pad. Longer ones open in the management window.
     var fitsPad: Bool {
         switch self {
-        case .review, .target, .input, .key, .fix: true
+        case .review, .target, .input, .key, .fix, .diagnosis: true
         default: false
         }
     }
@@ -53,6 +53,7 @@ enum Panel: Identifiable {
         case .space(let entry): "space-" + (entry?.id.uuidString ?? "new")
         case .exportKit: "export-kit"
         case .importKit: "import-kit"
+        case .diagnosis(let t,_,_): "diagnosis-" + t.id.uuidString
         case .fix(let t,_): "fix-" + t.id.uuidString
         case .flow(let t): "flow-" + t.id.uuidString
         case .layout: "layout"
@@ -100,6 +101,11 @@ final class Store: ObservableObject {
         let shown = status
         DispatchQueue.main.asyncAfter(deadline:.now()+6) { [weak self] in if self?.status == shown { self?.status = "" } }
     } }
+    @Published var completedResult: CompletedResult?
+    @Published var pageRequests: [UUID:PageRequest] = [:]
+    @Published var pageIssues: [UUID:PageIssue] = [:]
+    @Published var webOwners: [UUID:ProcessWitness] = [:]
+    var openWebPage:(URL) -> Bool = { NSWorkspace.shared.open($0) }
     @Published var observations: [UUID:Observation] = [:]
     @Published var flows: [UUID:Task<Void,Never>] = [:]
     @Published var currentStep: [UUID:UUID] = [:]
@@ -194,9 +200,9 @@ final class Store: ObservableObject {
     }
     /// Follows an action to its end, then stops by itself.
     func follow(starting item: Tool? = nil) {
-        if let item, item.isService { starting[item.id] = Date().addingTimeInterval(60) }
+        if let item, item.isService, item.localPage == nil { starting[item.id] = Date().addingTimeInterval(60) }
         guard refreshEnabled else { return }
-        let waiting = !starting.isEmpty || !stopChecks.isEmpty || !stopping.isEmpty || terminals.values.contains { !$0.started }
+        let waiting = !pageRequests.isEmpty || !starting.isEmpty || !stopChecks.isEmpty || !stopping.isEmpty || terminals.values.contains { !$0.started }
         guard waiting || !terminals.isEmpty else { return }
         // Something new to confirm does not wait for the slow round.
         if pulse != nil, !waiting || pulseIsQuick { return }
@@ -210,8 +216,12 @@ final class Store: ObservableObject {
     private func beat() {
         pulse = nil
         pollTerminals()
-        starting = starting.filter { id,limit in limit > Date() && !online.contains(id) && data.items.contains { $0.id == id } }
-        if !starting.isEmpty || !stopChecks.isEmpty || !stopping.isEmpty { check() }
+        expirePages()
+        starting = starting.filter { id,limit in
+            guard limit > Date(), let tool = currentRecord(id) else { return false }
+            return tool.monitorConfig?.httpPath == nil ? !online.contains(id) : observations[id]?.live != .ready
+        }
+        if !pageRequests.isEmpty || !starting.isEmpty || !stopChecks.isEmpty || !stopping.isEmpty { check() }
         follow()
     }
     /// Whether anything is being followed. Used by tests.
@@ -452,13 +462,13 @@ final class Store: ObservableObject {
     func review(_ tool: Tool) {
         if !tool.isScript { sheet = .target(tool); return }
         do { sheet = .review(tool, try tool.files.map(Script.read)) }
-        catch { alert(L("读取脚本失败"),error.localizedDescription + L("\n可在编辑中重新定位脚本。")) }
+        catch { diagnose(tool) }
     }
     /// Records the check only. Running stays a separate, explicit press.
     @discardableResult func approve(_ tool: Tool, _ scripts: [Script]) -> Bool {
         guard var updated = data.items.first(where:{ $0.id == tool.id }),
               updated.files == tool.files, updated.monitorConfig == tool.monitorConfig, updated.port == tool.port,
-              updated.mode == tool.mode, !busy(updated) else {
+              updated.mode == tool.mode, updated.pagePath == tool.pagePath, updated.scriptOpensPage == tool.scriptOpensPage, !busy(updated) else {
             alert(L("请重新确认"),L("文件已变更")); return false
         }
         updated.approved = Dictionary(uniqueKeysWithValues: scripts.map { ($0.path,$0.digest) })
@@ -502,7 +512,7 @@ final class Store: ObservableObject {
         if item.mode == .form && (try? item.inputPrompt(item.files.map(Script.read))) == nil {
             alert(L("暂时不能修改"),L("无法确认弹窗输入格式，请保留原方式。")); return
         }
-        if old.files != item.files || old.port != item.port || old.mode != item.mode || old.monitorConfig != item.monitorConfig || old.pagePath != item.pagePath { updated.approved = [:] }
+        if old.files != item.files || old.port != item.port || old.mode != item.mode || old.monitorConfig != item.monitorConfig || old.pagePath != item.pagePath || old.scriptOpensPage != item.scriptOpensPage { updated.approved = [:] }
         if old.files != item.files || old.port != item.port { updated.stopIdentity = nil; updated.approvedSignals = nil }
         if old.title != item.title { updated.formerTitle = old.formerTitle ?? old.title }
         if !updated.canBeStep, let owner = data.items.first(where:{ $0.action?.steps.contains(updated.id) == true }) {
@@ -526,6 +536,8 @@ final class Store: ObservableObject {
         // A lookup may have finished while the editor was open.
         updated.background = old.background?.filter { updated.files.contains($0.key) }
         if old.port != item.port || old.monitorConfig != item.monitorConfig { updated.allowPortCheck = true }
+        resetWeb(item.id)
+        if completedResult?.run.id == item.id { completedResult = nil }
         observations[item.id] = nil
         probed.remove(item.id); online.remove(item.id)
         put(updated); sheet = nil; navigate(item.isArchived ? .shelf : .all); selected = item.id; refreshFacts()
@@ -537,6 +549,8 @@ final class Store: ObservableObject {
         if let flow = data.items.first(where:{ $0.action?.steps.contains(tool.id) == true }) {
             alert(L("工作流正在引用此项"),flow.title); return
         }
+        resetWeb(tool.id)
+        if completedResult?.run.id == tool.id { completedResult = nil }
         data.remove(tool); save(); refreshFacts()
         if case .group(let name) = scope, !categories.contains(name) { navigate(.all) }
     }
@@ -544,17 +558,25 @@ final class Store: ObservableObject {
         guard refreshEnabled, !checking else { return }
         let catalog = data, memory = memory
         let snapshot = catalog.items.filter { !$0.approved.isEmpty || ($0.isService && $0.allowPortCheck == true) }
+        let requests = pageRequests.mapValues(\.token)
+        let owners = webOwners
+        var witnesses = [UUID:ProcessWitness]()
+        for item in snapshot where item.localPage != nil && !halting.contains(item.id) {
+            if let process = processes[item.id], process.isRunning { witnesses[item.id] = ProcessWitness(process.processIdentifier) }
+            else { witnesses[item.id] = terminals[item.id]?.witness }
+        }
+        let roots = witnesses
         checking = true
         Task {
             let (bad,results) = await Task.detached(priority:.utility) {
-                var bad = Set<UUID>(), reports = [UUID:Observation]()
+                var bad = Set<UUID>(), reports = [UUID:WebProbe]()
                 for item in snapshot where !item.approved.isEmpty {
                     do {
                         if item.isScript { if !memory.isTrusted(item) { bad.insert(item.id) } }
                         else if try catalog.reviewToken(for:item) != item.approved[item.path] { bad.insert(item.id) }
                     } catch { bad.insert(item.id) }
                 }
-                await withTaskGroup(of:(UUID,Observation).self) { group in
+                await withTaskGroup(of:(UUID,WebProbe).self) { group in
                     var inFlight = 0
                     for item in snapshot where item.isService && (item.allowPortCheck == true || !bad.contains(item.id)) {
                         if group.isCancelled { break }
@@ -563,9 +585,18 @@ final class Store: ObservableObject {
                             inFlight -= 1
                         }
                         inFlight += 1
+                        let untrusted = bad.contains(item.id)
                         group.addTask {
+                            if item.localPage != nil {
+                                guard !item.approved.isEmpty, !untrusted else {
+                                    let info = await ServiceMonitor().inspect(port:item.port,monitor:nil)
+                                    return (item.id,WebProbe(report:info,owner:nil))
+                                }
+                                let probe = await WebProbe.inspect(item,root:roots[item.id],previous:owners[item.id])
+                                return (item.id,probe)
+                            }
                             let info = await ServiceMonitor().inspect(port:item.port,monitor:item.monitorConfig)
-                            return (item.id,info)
+                            return (item.id,WebProbe(report:info,owner:nil))
                         }
                     }
                     for await (id,info) in group { reports[id] = info }
@@ -573,12 +604,19 @@ final class Store: ObservableObject {
                 return (bad,reports)
             }.value
             let valid = Set(data.items.filter { snapshot.contains($0) }.map(\.id))
-            let up = Set(results.filter { $0.value.hasEvidence }.keys).intersection(valid)
-            let current = results.filter { valid.contains($0.key) }
+            let accepted = results.filter { valid.contains($0.key) && requests[$0.key] == pageRequests[$0.key]?.token }
+            let current = accepted.mapValues(\.report)
+            let up = Set(current.filter { $0.value.hasEvidence }.keys)
             if observations != current { observations = current }
             if probed != Set(current.keys) { probed = Set(current.keys) }
             if changed != bad.intersection(valid) { changed = bad.intersection(valid); refreshFacts() }
             if online != up { online = up }
+            for id in changed where pageRequests[id] != nil || webOwners[id] != nil { resetWeb(id) }
+            for (id,probe) in accepted {
+                if let item = currentRecord(id), item.localPage != nil {
+                    acceptWebProbe(item,probe,token:requests[id])
+                }
+            }
             checking = false
             checkedAt = Date()
             if refreshAgain {
@@ -605,6 +643,7 @@ extension Store {
     func perform(_ tool: Tool, action: Action = .start, input:String? = nil, trial:Bool = false) {
         guard let item = data.items.first(where: { $0.id == tool.id }), !busy(item) else { return }
         guard !item.isArchived else { show(item); return }
+        if item.isScript && checkBeforeRun(item) { return }
         guard !pending(item) else { bring(item); review(item); return }
         if !item.isScript { startAction(item); return }
         do {
@@ -620,7 +659,8 @@ extension Store {
                 let details = [L("这会真实执行一次脚本，可能修改文件。不会改变默认方式，失败也不会自动重跑。"),target.path,warnings].filter { !$0.isEmpty }.joined(separator:"\n\n")
                 guard confirm(L("后台试运行一次") + " · " + item.title,details,L("确认试运行")) else { return }
             }
-            let occupied = action == .start && item.port.map { LocalPort().check(port:$0) } == true
+            let web = item.localPage != nil
+            let occupied = !web && action == .start && item.port.map { LocalPort().check(port:$0) } == true
             if action == .stop {
                 let pause = item.stopName == "暂停"
                 let summary = pause ? L("暂停后，正在使用它的工具会暂时无法连接。请等待确认结果后再进行其他操作。") : L("请先保存正在编辑的内容。关闭后，使用这个服务的页面将暂时无法使用。你可以随时再次启动。")
@@ -634,15 +674,27 @@ extension Store {
                 guard confirm(L("确认运行「%@」？", "\(item.title)"),text,L("继续执行")) else { return }
             }
             guard data.items.contains(item), !busy(item) else { return }
+            if web {
+                if action == .stop {
+                    guard let owner = webOwners[item.id], let port = item.port,
+                          ProcessWitness.listener(port:port) == owner else { failPage(item,.unknownOwner); return }
+                } else if !canStartPage(item) { return }
+            }
+            let resultRun = action == .start && !trial ? beginResult(item) : nil
             if item.mode == .terminal && !trial {
-                try openTerminal(item, action)
+                try openTerminal(item, action, resultRun:resultRun)
+                if action == .start { trackPageStart(item,script:target) }
             } else {
                 if action == .stop { halting.insert(item.id) }
                 defer { if processes[item.id] == nil { halting.remove(item.id) } }
                 processes[item.id] = try runner.start(item,action:action,input:input) { outcome in
                     Task { @MainActor in
                         self.halting.remove(item.id)
-                        if self.interrupted.remove(item.id) != nil, outcome.signaled {
+                        let cancelled = self.interrupted.remove(item.id) != nil
+                        let succeeded = !cancelled && outcome.status == 0 && !outcome.signaled
+                        self.finishResult(resultRun,success:succeeded)
+                        if web && action == .start && !succeeded { self.pageRequests[item.id] = nil }
+                        if cancelled {
                             self.processes[item.id] = nil
                             self.log(Record(tool:item,action:action,result:"已取消",output:outcome.output))
                             if item.isService && item.port != nil { self.verifyStopped(item) }
@@ -673,7 +725,10 @@ extension Store {
                 }
                 mark(item,action)
                 if trouble?.tool == item.id { trouble = nil }
-                if action == .start { follow(starting:item) }
+                if action == .start {
+                    if !trial { trackPageStart(item,script:target) }
+                    follow(starting:item)
+                }
                 status = L("正在执行 · ") + item.title
                 if trial { tell(L("正在试运行，可点“停止任务”中断。")) }
             }
@@ -685,7 +740,10 @@ extension Store {
     }
     func log(_ record: Record) {
         data.record(record)
-        if fixable(record) { trouble = record } else if trouble?.tool == record.tool { trouble = nil }
+        if fixable(record) {
+            trouble = record
+            completedResult = nil
+        } else if trouble?.tool == record.tool { trouble = nil }
         status = L(record.result) + " · " + record.title
         save()
     }
@@ -703,6 +761,7 @@ extension Store {
     /// Ends only the process Tinymand started itself.
     func interrupt(_ item: Tool) {
         guard let child = processes[item.id], child.isRunning else { return }
+        pageRequests[item.id] = nil
         interrupted.insert(item.id)
         child.terminate()
     }
