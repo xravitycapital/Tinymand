@@ -1,0 +1,9 @@
+{
+  "format": "taprow.layout",
+  "version": 1,
+  "keys": [
+    {"id":"key-1","title":"Writing","kind":"workflow","mode":"managed","favorite":true,"symbol":"square.stack.3d.up","color":3,"category":"Workflows","steps":["key-2","key-3"]},
+    {"id":"key-2","title":"Editor","kind":"application","mode":"managed","favorite":true,"symbol":"pencil.and.outline","color":2,"category":"Writing","target":"key-2.target","steps":[]},
+    {"id":"key-3","title":"Reader","kind":"application","mode":"managed","favorite":true,"symbol":"book","color":4,"category":"Writing","target":"key-3.target","steps":[]}
+  ]
+}

@@ -1,0 +1,6 @@
+"CFBundleDisplayName" = "小令";
+"CFBundleName" = "小令";
+"Tinymand Kit" = "小令工具包";
+"NSDesktopFolderUsageDescription" = "小令需要读取你选择的桌面脚本。";
+"NSDocumentsFolderUsageDescription" = "小令需要读取你登记的脚本及选择的项目目录。";
+"NSDownloadsFolderUsageDescription" = "小令需要读取你选择的下载目录中的脚本。";

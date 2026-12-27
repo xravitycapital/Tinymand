@@ -1,0 +1,24 @@
+name: macOS
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test with isolated fixtures
+        run: xcrun swift test
+      - name: Build and inspect app, widget and helper
+        run: |
+          Scripts/package.sh
+          codesign --verify --strict --deep --verbose=2 dist/Tinymand.app
+          cli="dist/Tinymand.app/Contents/Helpers/tinymand"
+          "$cli" validate Examples/apps.manifest.json
+          "$cli" check-layout Examples/writing.layout.json
+          for kit in Examples/*.tinymandkit; do "$cli" check-kit "$kit"; done

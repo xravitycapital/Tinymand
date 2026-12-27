@@ -1,0 +1,8 @@
+{
+  "format": "taprow.manifest",
+  "version": 1,
+  "entries": [
+    {"version":1,"kind":"application","path":"/System/Applications/TextEdit.app","title":"TextEdit","category":"Writing"},
+    {"version":1,"kind":"application","path":"/System/Applications/Preview.app","title":"Preview","category":"Writing"}
+  ]
+}

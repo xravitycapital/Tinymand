@@ -1,0 +1,59 @@
+{
+  "format": "taprow.kit",
+  "version": 1,
+  "name": "写作桌",
+  "about": "打开文本编辑、计算器或日历。每个按键只打开一个 Mac 自带应用。导入不会运行脚本，首次使用前请查看并确认。",
+  "layout": {
+    "format": "taprow.layout",
+    "version": 1,
+    "keys": [
+      {
+        "id": "key-1",
+        "title": "文本编辑",
+        "category": "办公",
+        "kind": "script",
+        "mode": "managed",
+        "favorite": true,
+        "symbol": "doc.text",
+        "target": "key-1.target",
+        "steps": []
+      },
+      {
+        "id": "key-2",
+        "title": "计算器",
+        "category": "办公",
+        "kind": "script",
+        "mode": "managed",
+        "favorite": true,
+        "symbol": "plus.forwardslash.minus",
+        "target": "key-2.target",
+        "steps": []
+      },
+      {
+        "id": "key-3",
+        "title": "日历",
+        "category": "办公",
+        "kind": "script",
+        "mode": "managed",
+        "favorite": true,
+        "symbol": "calendar",
+        "target": "key-3.target",
+        "steps": []
+      }
+    ]
+  },
+  "scripts": {
+    "key-1.target": {
+      "text": "#!/bin/zsh -f\n/usr/bin/open -b com.apple.TextEdit\n",
+      "sha256": "4d7e592c953246f99f990257aa32235677925dd05dea3cc6741d43e0f9a2a7c8"
+    },
+    "key-2.target": {
+      "text": "#!/bin/zsh -f\n/usr/bin/open -b com.apple.calculator\n",
+      "sha256": "cf633a10182b01c9bbf90f75acbedd1be9600076778c41bbf1c553da4810e468"
+    },
+    "key-3.target": {
+      "text": "#!/bin/zsh -f\n/usr/bin/open -b com.apple.iCal\n",
+      "sha256": "42d1dabc58dd10a707cb5e6c5525af8a154ebd22505002c7eed1e9f9f13c8bb6"
+    }
+  }
+}

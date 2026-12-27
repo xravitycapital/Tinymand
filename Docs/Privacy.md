@@ -1,0 +1,36 @@
+# 小令 Tinymand 1.0 · 数据与权限
+
+小令无账号体系、广告、遥测或云同步。运行脚本和打开应用会使用当前用户的权限。工具本身可能联网或读写文件。请先检查目标和它的依赖。
+
+| 数据 | 处理位置与控制方式 |
+| --- | --- |
+| 工具资料 | 用户资料库 本机的应用支持目录（保留升级前的位置） 的 catalog.json 保存绝对路径、标题、外观、运行配置、对话标题及 ID、信任摘要与记录。新资料库首次打开会自动查找一次当前用户的本地 .command。可停止。 |
+| 本机监测 | 可选检查 127.0.0.1 的 TCP 端口和指定 GET 路径，只使用状态码，不跟随跳转，不保存正文。对当前 GUI 用户的 launchd 标签只读查询，不修改服务。只在打开界面、手动刷新和操作之后检查。仅填写没有副作用的接口。 |
+| 新工具提醒 | 默认开启。由 macOS 的文件变动通知告诉小令主目录和用户添加的目录里出现了新的 .command。只看文件名，不读其他文件，跳过资源库、废纸篓和隐藏目录。只有新的 .command 会像首次查找一样读取并分类。偏好域里保存一个变动编号，用来补上应用关闭期间的新文件。可在设置里关闭。 |
+| 聚焦搜索 | 默认开启。把工具名称、短名、分类登记到本机的系统搜索索引。不含路径、对话内容和报错。关闭设置会删除登记。 |
+| 桌面小组件 | 资料库目录里的 widget.json 只有最前面 6 个按键的名称、图标和编号。小组件在沙盒里运行，只能读这一个文件。 |
+| 交给助手修 | 用户点击时在本机拼好文字，默认包含文件名和报错末尾，可勾选完整路径、用途和当初的要求，遮盖常见的密码写法，但不能保证识别所有敏感内容。只在用户点「复制」时放进剪贴板，不发送给任何人。 |
+| 历史 | 记录最近 150 次运行。应用内脚本最多保留末尾 32 KiB 明文输出。可关闭未来输出保存并单独清空历史。终端模式使用临时 PID 和退出码回执。 |
+| 对话来历 | 默认不读取。用户同意后，在本机只读查找 Codex、Claude Code、Cursor 和 OpenCode 的记录，只处理与已登记脚本文件名匹配的对话。catalog.json 保存对话标题、ID、日期、依据，以及用户要求和助手说明各一小段（分别最多约 140 和 170 字）。常见的密码、令牌和密钥写法会遮盖，但不能保证识别所有敏感内容。不上传，不修改原记录。关闭设置会从资料库删除这些内容，旧备份不受影响。 |
+| 外部登记 | 命令行工具可从 CODEX_THREAD_ID 提取本次会话 ID，不读取聊天正文。登记请求在 Inbox 中等待接收。无效请求可能以 rejected 后缀保留，删除前检查是否需要重试。 |
+| 布局分享 | 由用户主动保存 JSON。名称、分类、短名、外观、运行模式、收藏顺序和工作流展开关系仍会披露。路径以占位符代替，排除来源、来历摘要、备注、健康监测参数、信任、日志及扫描目录。检查自定义名称后再分享。 |
+| 本地备份 | 旧版资料库首次保存为 v2 前保留 catalog.before-v2.json。首次保存为 v3 前保留 catalog.before-v3.json。手动清空历史不会改写旧备份。 |
+
+退出应用后可备份或移走整个资料库目录。应用设置使用 原有偏好域。外部脚本、由其创建的文件、终端历史、系统安全日志及其他应用的数据不随小令一并移除。
+
+使用次数、上次操作时间、旧显示名和收起状态保存在本机资料库，不写入可分享布局。清空运行历史只清除日志，不重置这些累计数据。文件创建时间、Spotlight 打开信息和脚本内容比对结果只用于本机展示及建议。系统信息不完整时，小令不推测真实历史次数。
+
+首次查找遍历用户主目录、常见本地项目位置和已挂载本地卷。除系统目录和常见缓存外，也会跳过隐藏文件、未下载的云文件、符号链接和应用包。读取符合条件的脚本做本地分类、建议和摘要，可能保存来自注释的简短说明。扫描不会授予信任、执行脚本、上传内容或发送服务探测请求。拒绝系统访问提示后不可访问的目录会跳过。可手动重扫。
+
+小令不把弹窗输入写入资料库或命令行参数。弹窗模式不保留标准输出和错误输出，以免原脚本回显输入。原脚本本身仍然可以保存或发送收到的数据。不要填写敏感信息。试运行使用普通后台运行权限和日志规则，会产生实际效果。
+
+## English summary
+
+New libraries search accessible local locations for user-owned .command files once at first launch. This can be stopped. Scripts are not run by discovery. Tinymand stores tool metadata, local paths, optional chat references, approval fingerprints and run history on this Mac. With your permission, it also reads local Codex, Claude Code, Cursor and OpenCode records to explain where a script came from. It keeps the title and short excerpts, masks common credential formats, uploads nothing, and deletes them when you turn the setting off. There are no analytics or cloud sync. New-tool notices use the macOS file-change log and look at names only. Spotlight receives tool names, short labels and categories. It excludes notes and paths. The widget reads one file with the names and looks of your first six keys. A prepared repair request is only copied when you press Copy. Optional checks target IPv4 loopback and the current user’s launchd jobs. Scripts and external apps run under your account and may have their own network or data behavior. Layouts retain visible labels, appearance, order and references between steps. Inspect labels before sharing. Local history and migration backups may contain private information.
+
+
+## 工作空间与分享
+
+工作空间只保存名称、工具编号和顺序。当前空间的常用键会影响桌面小组件。分享包默认只有按键配置和步骤引用；使用者可在预览前单独选择附带已确认的脚本。脚本可能包含个人数据或敏感信息，检查规则无法识别所有内容。接收方选择保存时，副本放在本机资料库的 Toolkits 子目录。删除空间不会删除原文件或这些副本。
+
+On this Mac, names and categories can appear in Spotlight. Optional local history matching reads assistant records only after consent. Toolkit exports include labels and optional instructions. Standalone scripts are opt-in and may contain sensitive information. New keys need review. Removing a workspace does not erase its tools. Nothing is sent to an assistant automatically.

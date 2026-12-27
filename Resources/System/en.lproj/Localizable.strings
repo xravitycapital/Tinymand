@@ -1,0 +1,19 @@
+/* Titles macOS itself shows in Shortcuts, Spotlight and the widget gallery. The rest of the interface is in Localization. */
+"工具" = "Tool";
+"运行工具" = "Run Tool";
+"运行一个已经确认过的小令工具。" = "Runs a Tinymand tool you have already checked.";
+"运行 ${tool}" = "Run ${tool}";
+"打开遥控器" = "Open Pad";
+"在菜单栏下方打开小令遥控器。" = "Opens the Tinymand pad under the menu bar.";
+"查看正在运行的工具" = "Show Running Tools";
+"检查一次，并列出正在运行的小令工具。" = "Checks once and lists the Tinymand tools that are running.";
+"正在运行的工具" = "Running Tools";
+"小令里没有这个工具了。" = "Tinymand no longer has this tool.";
+"第一次用要先确认。已在小令里打开。" = "Check it once before the first run. It is open in Tinymand.";
+"%@ 已经在运行。" = "%@ is already running.";
+"已把 %@ 交给小令。" = "Handed %@ to Tinymand.";
+"现在没有工具在运行。" = "No tool is running.";
+"正在运行：%@" = "Running: %@";
+"常用按键" = "Your keys";
+"小令" = "Tinymand";
+"打开小令，放上常用按键" = "Open Tinymand to add your favorite keys";
