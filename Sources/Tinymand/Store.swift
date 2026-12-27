@@ -35,6 +35,7 @@ enum SectionID: Hashable {
     }
 }
 enum Panel: Identifiable {
+    case maintenance
     case flow(Tool), target(Tool), layout(HubCore.Layout), input(Tool, NamePrompt)
     case space(Workspace?), exportKit(UUID?), importKit(ToolKit)
     case fix(Tool,HubCore.Record), diagnosis(Tool,Readiness,PageIssue?)
@@ -48,6 +49,7 @@ enum Panel: Identifiable {
     }
     var id: String {
         switch self {
+        case .maintenance: "maintenance"
         case .input(let t,_): "input-" + t.id.uuidString
         case .target(let t): "target-" + t.id.uuidString
         case .space(let entry): "space-" + (entry?.id.uuidString ?? "new")
@@ -101,6 +103,7 @@ final class Store: ObservableObject {
         let shown = status
         DispatchQueue.main.asyncAfter(deadline:.now()+6) { [weak self] in if self?.status == shown { self?.status = "" } }
     } }
+    var notificationStarts = [UUID:Date]()
     @Published var completedResult: CompletedResult?
     @Published var pageRequests: [UUID:PageRequest] = [:]
     @Published var pageIssues: [UUID:PageIssue] = [:]
@@ -108,6 +111,8 @@ final class Store: ObservableObject {
     var openWebPage:(URL) -> Bool = { NSWorkspace.shared.open($0) }
     @Published var observations: [UUID:Observation] = [:]
     @Published var flows: [UUID:Task<Void,Never>] = [:]
+    @Published var serviceWaits: [UUID:UUID] = [:]
+    var serviceTimeout:TimeInterval = 60
     @Published var currentStep: [UUID:UUID] = [:]
     @Published var processes: [UUID: Process] = [:]
     /// Tools whose tracked process is their stop script.
@@ -124,6 +129,7 @@ final class Store: ObservableObject {
     var openSettings: (() -> Void)?
     /// Changes each time the pad opens, so it starts from the keys again.
     @Published var padOpened = 0
+    let reorderToken = UUID().uuidString
     /// One tool the pad shows by itself, because Spotlight or a widget asked for it.
     @Published var spot: UUID?
     /// The last run that went wrong, until it works, is dealt with, or is dismissed.
@@ -141,7 +147,8 @@ final class Store: ObservableObject {
     let refreshEnabled: Bool
     private let runner = ManagedRunner()
     private let provider: any DiscoveryProvider = CommandFolders()
-    private var writable = true
+    private(set) var writable = true
+    var libraryRevision = UUID()
     @Published var manualRefresh = false
     @Published var notice = ""
     @Published var stopping = Set<UUID>()
@@ -182,6 +189,12 @@ final class Store: ObservableObject {
         }
         data.initializeCounts()
         guard refreshEnabled else { return }
+        if firstLaunch {
+            data.watchHomeFolder = false
+            data.monitor = false
+            data.needsWelcome = true
+            guard save() else { return }
+        }
         receive()
         refreshFacts()
         selected = visible.first?.id
@@ -189,8 +202,7 @@ final class Store: ObservableObject {
         if data.shortcut { DispatchQueue.main.async { self.setShortcut(true) } }
         startWatching()
         surface.publish(self)
-        if firstLaunch && save() { startSweep() }
-        else if data.monitor && !data.roots.isEmpty { scan() }
+        if !firstLaunch && data.monitor && !data.roots.isEmpty { scan() }
     }
     /// The state is looked at when the user opens the pad or the window, asks for it, or has just done something.
     func look() {
@@ -465,20 +477,23 @@ final class Store: ObservableObject {
         catch { diagnose(tool) }
     }
     /// Records the check only. Running stays a separate, explicit press.
-    @discardableResult func approve(_ tool: Tool, _ scripts: [Script]) -> Bool {
+    @discardableResult func approve(_ tool: Tool, _ scripts: [Script], acceptSpace:Bool = true) -> Bool {
         guard var updated = data.items.first(where:{ $0.id == tool.id }),
               updated.files == tool.files, updated.monitorConfig == tool.monitorConfig, updated.port == tool.port,
-              updated.mode == tool.mode, updated.pagePath == tool.pagePath, updated.scriptOpensPage == tool.scriptOpensPage, !busy(updated) else {
+              updated.mode == tool.mode, updated.pagePath == tool.pagePath, updated.scriptOpensPage == tool.scriptOpensPage,
+              updated.suggestedSpace == tool.suggestedSpace, updated.resultLocation == tool.resultLocation,
+              updated.reportsResult == tool.reportsResult, !busy(updated) else {
             alert(L("请重新确认"),L("文件已变更")); return false
         }
         updated.approved = Dictionary(uniqueKeysWithValues: scripts.map { ($0.path,$0.digest) })
+        updated.baseline = ReviewBaseline(updated,scripts:scripts)
         updated.approvedSignals = Set(scripts.flatMap(\.risks)).sorted()
         do {
             _ = try Script.verified(updated)
             var draft = data
             guard let index = draft.items.firstIndex(where:{ $0.id == tool.id }) else { return false }
             draft.items[index] = updated
-            if draft.arrivals?.contains(tool.id) == true { draft.pin([tool.id]); draft.settle(tool.id) }
+            try draft.placeReviewed(tool.id,acceptSuggestion:acceptSpace)
             guard commitSpaces(draft) else { return false }
             changed.remove(tool.id)
             check()
@@ -513,6 +528,9 @@ final class Store: ObservableObject {
             alert(L("暂时不能修改"),L("无法确认弹窗输入格式，请保留原方式。")); return
         }
         if old.files != item.files || old.port != item.port || old.mode != item.mode || old.monitorConfig != item.monitorConfig || old.pagePath != item.pagePath || old.scriptOpensPage != item.scriptOpensPage { updated.approved = [:] }
+        if old.reportsResult != item.reportsResult || ((old.reportsResult == true || item.reportsResult == true) && old.resultLocation != item.resultLocation) {
+            updated.approved = [:]
+        }
         if old.files != item.files || old.port != item.port { updated.stopIdentity = nil; updated.approvedSignals = nil }
         if old.title != item.title { updated.formerTitle = old.formerTitle ?? old.title }
         if !updated.canBeStep, let owner = data.items.first(where:{ $0.action?.steps.contains(updated.id) == true }) {
@@ -535,7 +553,7 @@ final class Store: ObservableObject {
         updated.origins = updated.origins?.filter { updated.files.contains($0.key) }
         // A lookup may have finished while the editor was open.
         updated.background = old.background?.filter { updated.files.contains($0.key) }
-        if old.port != item.port || old.monitorConfig != item.monitorConfig { updated.allowPortCheck = true }
+        if old.port != item.port || old.monitorConfig != item.monitorConfig || updated.approved.isEmpty { updated.allowPortCheck = nil }
         resetWeb(item.id)
         if completedResult?.run.id == item.id { completedResult = nil }
         observations[item.id] = nil
@@ -557,6 +575,7 @@ final class Store: ObservableObject {
     func check() {
         guard refreshEnabled, !checking else { return }
         let catalog = data, memory = memory
+        let revision = libraryRevision
         let snapshot = catalog.items.filter { !$0.approved.isEmpty || ($0.isService && $0.allowPortCheck == true) }
         let requests = pageRequests.mapValues(\.token)
         let owners = webOwners
@@ -603,6 +622,7 @@ final class Store: ObservableObject {
                 }
                 return (bad,reports)
             }.value
+            guard revision == libraryRevision else { checking = false; check(); return }
             let valid = Set(data.items.filter { snapshot.contains($0) }.map(\.id))
             let accepted = results.filter { valid.contains($0.key) && requests[$0.key] == pageRequests[$0.key]?.token }
             let current = accepted.mapValues(\.report)
@@ -681,13 +701,16 @@ extension Store {
                 } else if !canStartPage(item) { return }
             }
             let resultRun = action == .start && !trial ? beginResult(item) : nil
+            var handedOff = false
+            defer { if !handedOff { resultRun?.channel?.cleanup() } }
             if item.mode == .terminal && !trial {
                 try openTerminal(item, action, resultRun:resultRun)
+                handedOff = true
                 if action == .start { trackPageStart(item,script:target) }
             } else {
                 if action == .stop { halting.insert(item.id) }
                 defer { if processes[item.id] == nil { halting.remove(item.id) } }
-                processes[item.id] = try runner.start(item,action:action,input:input) { outcome in
+                processes[item.id] = try runner.start(item,action:action,input:input,result:resultRun?.channel) { outcome in
                     Task { @MainActor in
                         self.halting.remove(item.id)
                         let cancelled = self.interrupted.remove(item.id) != nil
@@ -723,6 +746,7 @@ extension Store {
                         }
                     }
                 }
+                handedOff = true
                 mark(item,action)
                 if trouble?.tool == item.id { trouble = nil }
                 if action == .start {
@@ -739,6 +763,7 @@ extension Store {
         }
     }
     func log(_ record: Record) {
+        notifyIfNeeded(record)
         data.record(record)
         if fixable(record) {
             trouble = record
@@ -751,7 +776,7 @@ extension Store {
         if let flow = flows[item.id] {
             guard confirm(L("取消剩余步骤？"),item.title,L("中断")) else { return }
             flow.cancel()
-            if let id = currentStep[item.id],let child = processes[id],child.isRunning { child.terminate() }
+            if let id = currentStep[item.id],currentRecord(id)?.isService == false,let child = processes[id],child.isRunning { child.terminate() }
             return
         }
         guard let child = processes[item.id], child.isRunning,

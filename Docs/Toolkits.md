@@ -38,3 +38,9 @@ Click the menu bar star and choose **New space**. You can also use **New workspa
 ```sh
 dist/Tinymand.app/Contents/Helpers/tinymand check-kit Examples/Writing-en.tinymandkit
 ```
+
+## 1.2 本机配置
+
+工具包仍可分享按键、工作流结构和自选脚本。网页、健康检查、输出目录、登记建议、变更摘要、信任、通知和手动备份不会自动随包发送。服务步骤依赖本机进程身份和健康设置，包含服务步骤的工作流暂时不能直接导出。请单独分享各工具，在目标 Mac 上确认并配置服务后再组合工作流。
+
+Service-aware workflows require local setup. Share their tools individually and rebuild the sequence on the receiving Mac. A private backup includes local paths. Use a toolkit for sharing.

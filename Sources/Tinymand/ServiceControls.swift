@@ -30,6 +30,7 @@ extension ControlIntent {
 }
 extension Store {
     func control(_ item: Tool) -> ControlIntent {
+        if serviceWaits[item.id] != nil { return .wait }
         if item.isScript && !busy(item), let report = facts[item.id]?.readiness,
            needsRepair(item,report) { return .diagnose }
         if item.localPage != nil { return webIntent(item) }
@@ -215,6 +216,7 @@ struct FirstUse: View {
     var returnToFlow:(()->Void)? = nil
     var forSharing = false
     var repair:ScriptRepair?
+    @State private var acceptSpace = true
     @State private var expanded = Set<String>()
     @State private var length: CGFloat = 200
     @State var done = false
@@ -235,7 +237,7 @@ struct FirstUse: View {
             HStack(spacing:12) {
                 Glyph(item:item,size:40)
                 VStack(alignment:.leading,spacing:3) {
-                    Text(repair != nil ? L("确认新文件") : store.changed.contains(item.id) ? L("「%@」的文件变了",item.displayKey) : L("第一次使用「%@」",item.displayKey)).font(.title2.bold()).lineLimit(2)
+                    Text(repair != nil ? L("确认新文件") : (store.changed.contains(item.id) || item.baseline != nil) ? L("重新核对「%@」",item.displayKey) : L("第一次使用「%@」",item.displayKey)).font(.title2.bold()).lineLimit(2)
                     Text(files.count > 1 ? L("下面的文件是你认识的吗？") : L("这个文件是你认识的吗？")).foregroundStyle(Color.muted)
                 }
             }
@@ -245,6 +247,7 @@ struct FirstUse: View {
             }
             ScrollView {
                 VStack(alignment:.leading,spacing:10) {
+                    ApprovalNotes(item:item,files:files,acceptSpace:$acceptSpace)
                     ForEach(files) { file in card(file) }
                 }.onGeometryChange(for:CGFloat.self,of:\.size.height) { length = $0 }
             }.frame(height:min(length,expanded.isEmpty ? 330 : 380))
@@ -276,7 +279,7 @@ struct FirstUse: View {
                 } else if offerForm {
                     Button(L("启用弹窗输入")) { store.switchMode(item,to:.form) }.buttonStyle(ActionStyle())
                 } else {
-                    Button(L("我认识，确认")) { if store.approve(item,files) { if let returnToFlow { returnToFlow() } else { done = true } } }.buttonStyle(ActionStyle()).disabled(!ready)
+                    Button(L("我认识，确认")) { if store.approve(item,files,acceptSpace:acceptSpace) { if let returnToFlow { returnToFlow() } else { done = true } } }.buttonStyle(ActionStyle()).disabled(!ready)
                 }
             }
         }.padding(24).sheetWidth(500)

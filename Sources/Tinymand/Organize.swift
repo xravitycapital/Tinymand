@@ -72,6 +72,7 @@ extension Store {
     }
     func usageDate(_ item:Tool) -> Date? { facts[item.id]?.last(data.usage(item)) ?? data.usage(item).last }
     func mark(_ item:Tool,_ action:HubCore.Action = .start) {
+        if action == .start { trackNotification(item) }
         data.markUsed(item,action)
         save()
     }

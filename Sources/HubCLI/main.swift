@@ -6,6 +6,9 @@ tinymand register FILE [--title NAME] [--category NAME] [--note TEXT]
                          [--stop FILE] [--port 1..65535] [--mode managed|terminal|form]
                          [--codex UUID | --claude UUID] [--chat-title TITLE]
                          [--kind script|application|document] [--launchd LABEL] [--health /health]
+                         [--page /dashboard] [--opens-browser yes|no] [--workspace NAME]
+                         [--result-file FILE | --result-folder DIR | --reported-folder DIR]
+tinymand result FILENAME
 tinymand validate MANIFEST.json
 tinymand enqueue MANIFEST.json
 tinymand check-layout LAYOUT.json
@@ -32,6 +35,15 @@ do {
             case "--kind":
                 guard let kind = ActionKind(rawValue:value),kind != .workflow else { throw Issue(help) }
                 request.kind = kind
+            case "--page": request.pagePath = value
+            case "--opens-browser":
+                guard ["yes","no"].contains(value) else { throw Issue(help) }
+                request.scriptOpensPage = value == "yes"
+            case "--workspace": request.workspace = value
+            case "--result-file","--result-folder","--reported-folder":
+                guard request.resultLocation == nil else { throw Issue(help) }
+                request.resultLocation = ResultLocation(path:absolute(value),kind:args[i] == "--result-file" ? .file : .folder)
+                if args[i] == "--reported-folder" { request.reportsResult = true }
             case "--health": request.monitor = Monitor(label:request.monitor?.label,httpPath:value)
             case "--launchd": request.monitor = Monitor(label:value,httpPath:request.monitor?.httpPath)
             case "--codex": origin.client = .codex; origin.thread = value
@@ -53,6 +65,10 @@ do {
         if !origin.isEmpty { request.origin = origin }
         try library.enqueue(request)
         print("Queued for review: \(request.path)")
+    case "result":
+        guard args.count == 2, let path = ProcessInfo.processInfo.environment["TINYMAND_RESULT_FILE"],
+              ResultLocation.validName(args[1]), path.hasPrefix("/") else { throw Issue("No active output request or invalid file name") }
+        try Data(args[1].utf8).write(to:URL(fileURLWithPath:path),options:.withoutOverwriting)
     case "validate","enqueue","check-layout","export-layout":
         guard args.count == 2 else { throw Issue(help) }
         let url = URL(fileURLWithPath:absolute(args[1]))

@@ -70,3 +70,26 @@ CLI 单独登记时可用 --kind、--launchd 和 --health。仅为已知只读�
 ## 0.7 命名提示
 
 mode 可额外使用 form，仅用于应用能够识别的单次普通名称输入。默认不要替用户切换模式。表单不能用于密码、密钥、复杂参数、配对服务或工作流步骤。建议由用户在“运行建议”中选择。
+
+## 1.2 助手登记建议
+
+小令 Tinymand 接收本机声明。请先核对项目和用户的实际意图。只填已知的值，不探测端口猜测网页，不为用户授权运行。用小令「设置 → 复制助手规则」取得本机助手路径。以下示例替换为你的路径后使用。注册不会自动运行、覆盖在用工具或信任文件。
+
+```sh
+ctl="/Applications/Tinymand.app/Contents/Helpers/tinymand"
+"$ctl" register "$PWD/start.sh" --title "本地工作台" --mode managed \
+  --port 8123 --page /desk --health /health --opens-browser no \
+  --workspace "研究" --chat-title "搭建本地工作台"
+"$ctl" register "$PWD/Examples/report.sh" --title "每日清单" --mode managed \
+  --reported-folder "$PWD/Reports" --workspace "研究"
+```
+
+- 网页入口只接受 `127.0.0.1` 上的本地端口和路径。只给只读健康检查接口设置 `--health`。脚本自行开网页时用 `--opens-browser yes`。检测到直接开网页的命令也会避免重复打开。
+- 非服务脚本三选一。固定文件用 `--result-file`，固定目录用 `--result-folder`，每次新文件名用 `--reported-folder`。先由用户选择一个小型现有目录。目录的绝对路径保存在本机，不会导出到工具包。
+- 运行动态结果脚本时，小令提供 `TINYMAND_RESULT_DIR` 和一次性的 `TINYMAND_RESULT_FILE`。成功写完后，用 `printf '%s\n' "$name" > "$TINYMAND_RESULT_FILE"` 或 `"$ctl" result "$name"` 报告一个直接子文件名，不能传路径。不要复用旧回执。见[可读示例](../Examples/report.sh)。
+- `--workspace` 建议加入同名空间，若不存在会在用户审核同意时创建。确认窗口可以取消勾选。旧版登记参数仍可使用。批量登记请先复制[清单模板](../Examples/assistant.manifest.example.json)，替换绝对路径和参数，再运行 `validate`，最后用 `enqueue` 交给用户审核。
+- 来源可使用真实 `--codex UUID`、`--claude UUID` 和 `--chat-title`。无法确认标识时只填标题。不要读取或发送其他会话。
+
+### Assistant instructions in English
+
+Use the CLI embedded in the installed Tinymand app. Register only the final script requested by the user. Supply known values only. For a local web service, suggest a loopback port, page, read-only health path and browser preference. For a regular task, choose one output option. A variable-output task writes a single file name to the private receipt after successfully writing the file in the selected folder. Use the current conversation’s real ID or leave it blank. A workspace is a suggestion. Never edit the library directly, grant trust, start a tool, install dependencies or send conversation contents.

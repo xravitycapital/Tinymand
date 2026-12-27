@@ -142,6 +142,7 @@ struct MenuCommands: Commands {
             Button(L("自动查找工具")) { store.show(); store.startSweep() }.disabled(store.sweepTask != nil || store.working)
             Button(L("刷新运行状态")) { store.refreshStatus() }.keyboardShortcut("r")
             Button(L("再查一遍指定文件夹")) { store.scan() }.keyboardShortcut("r",modifiers:[.command,.shift])
+            Button(L("备份与修复")) { store.present(.maintenance) }
             Button(L("运行历史")) { store.show(); store.sheet = .history }.keyboardShortcut("y")
         }
     }

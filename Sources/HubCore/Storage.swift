@@ -13,6 +13,11 @@ public struct Registration: Codable, Sendable {
     public var origin: Conversation?
     public var kind: ActionKind?
     public var monitor: Monitor?
+    public var pagePath: String?
+    public var scriptOpensPage: Bool?
+    public var resultLocation: ResultLocation?
+    public var reportsResult: Bool?
+    public var workspace: String?
     public init(path: String) { self.path = path }
     public func tool() throws -> Tool {
         guard version == 1, port != 0, path != stop, (title?.count ?? 0) <= 120,
@@ -20,12 +25,17 @@ public struct Registration: Codable, Sendable {
               [title,category].compactMap({$0}).allSatisfy({ !$0.isEmpty && !$0.contains("\n") }) else {
             throw Issue("登记参数无效或版本过新。")
         }
+        if let workspace {
+            guard Catalog().workspaceNameError(workspace) == nil else { throw Issue("请检查建议的工作空间名称。") }
+        }
         if let kind,kind != .script {
+            guard pagePath == nil, scriptOpensPage == nil, resultLocation == nil, reportsResult == nil else { throw Issue("Not a script") }
             guard kind != .workflow, stop == nil, port == nil, mode == nil, monitor == nil else { throw Issue("Not a script") }
             var target = try Tool.openTarget(path,kind:kind)
             target.title = title ?? target.title
             target.category = category ?? target.category
             target.note = note ?? ""
+            target.suggestedSpace = workspace
             if let origin { target.link(origin,to:path) }
             return target
         }
@@ -40,6 +50,12 @@ public struct Registration: Codable, Sendable {
         if mode == .form && result.inputPrompt(files) == nil { throw Issue("无法确认弹窗输入格式，请保留原方式。") }
         if title == nil { result.title = DisplayNames.cleaned(result.title) }
         result.monitorConfig = monitor
+        result.pagePath = pagePath
+        result.scriptOpensPage = scriptOpensPage
+        result.suggestedSpace = workspace
+        result.resultLocation = resultLocation
+        result.reportsResult = reportsResult
+        try result.validateSuggestions()
         if let origin {
             guard origin.title.count <= 200, origin.thread.isEmpty || UUID(uuidString:origin.thread) != nil else { throw Issue("对话标识无效") }
             for file in result.files { result.link(origin,to:file) }
@@ -67,7 +83,7 @@ public struct Library: Sendable {
     public func load() throws -> Catalog {
         guard FileManager.default.fileExists(atPath: catalog.path) else { return Catalog() }
         var result = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: catalog))
-        guard (1...3).contains(result.version),Set(result.items.map(\.id)).count == result.items.count,
+        guard (1...4).contains(result.version),Set(result.items.map(\.id)).count == result.items.count,
               result.items.allSatisfy({ ($0.action?.version ?? 1) == 1 }) else { throw Issue("资料库版本过新，请升级应用。") }
         try result.validateSpaces()
         return result
@@ -84,7 +100,13 @@ public struct Library: Sendable {
             let backup = folder.appendingPathComponent("catalog.before-v3.json")
             if !FileManager.default.fileExists(atPath:backup.path) { try FileManager.default.copyItem(at:catalog,to:backup) }
         }
-        updated.version = v3 ? 3 : 2
+        let v4 = value.version >= 4 || value.watchHomeFolder != nil || value.completionAlerts != nil ||
+            value.items.contains { $0.baseline != nil || $0.suggestedSpace != nil || $0.reportsResult == true }
+        if v4 && value.version < 4 && FileManager.default.fileExists(atPath:catalog.path) {
+            let backup = folder.appendingPathComponent("catalog.before-v4.json")
+            if !FileManager.default.fileExists(atPath:backup.path) { try FileManager.default.copyItem(at:catalog,to:backup) }
+        }
+        updated.version = v4 ? 4 : (v3 ? 3 : 2)
         try write(updated,to:catalog)
     }
     public func enqueue(_ manifest: Manifest) throws {
@@ -113,7 +135,15 @@ public struct Library: Sendable {
                 guard values.isRegularFile == true, values.isSymbolicLink == false, (values.fileSize ?? 0) < 65536 else {
                     throw Issue("登记文件无效")
                 }
-                let request = try JSONDecoder().decode(Registration.self, from: Data(contentsOf: url))
+                let bytes = try Data(contentsOf:url)
+                let request = try JSONDecoder().decode(Registration.self,from:bytes)
+                // Legacy single registrations ignore extra fields. The typed decoder cannot grant trust.
+                // New suggestions use the strict manifest allowlist, including nested fields.
+                if request.pagePath != nil || request.scriptOpensPage != nil || request.resultLocation != nil ||
+                    request.reportsResult != nil || request.workspace != nil {
+                    guard let entry = try JSONSerialization.jsonObject(with:bytes) as? [String:Any],
+                          Manifest.validFields(entry) else { throw Issue("登记文件无效") }
+                }
                 result.append((url,try request.tool()))
             } catch {
                 try fm.moveItem(at: url, to: url.appendingPathExtension("rejected-" + UUID().uuidString))

@@ -108,7 +108,7 @@ struct EditTool: View {
             if item.isScript {
                 Rule()
                 if port.isEmpty && item.stopPath == nil && service.isEmpty && health.isEmpty {
-                    ResultPicker(location:$item.resultLocation,name:$resultName)
+                    ResultPicker(location:$item.resultLocation,name:$resultName,reports:$item.reportsResult)
                 }
                 Fold(L("高级设置：运行方式、服务和本地网页")) {
                     ScrollView { advanced.padding(.trailing,8) }.frame(height:257)
@@ -134,7 +134,7 @@ struct EditTool: View {
                         Monitor(label:service.isEmpty ? nil : service,httpPath:health.isEmpty ? nil : health)
                     do {
                         try item.monitorConfig?.validate(port:item.port)
-                        if item.isService { item.resultLocation = nil }
+                        if item.isService { item.resultLocation = nil; item.reportsResult = nil }
                         else if let result = item.resultLocation, result.kind == .folder && !resultName.isEmpty {
                             guard let file = result.file(named:resultName) else {
                                 store.alert(L("请检查输入"),L("请填写单个文件名，例如 report.pdf。")); return
@@ -217,6 +217,11 @@ struct Preferences: View {
             Section {
                 Toggle(isOn:$store.data.monitor) { Text(L("有新工具时提醒我")); Text(L("助手做好新的 .command 后，菜单栏图标会出现小点")) }
                     .onChange(of:store.data.monitor) { _,_ in store.save(); store.startWatching() }
+                Toggle(L("包括个人主文件夹"),isOn:Binding(get:{ store.data.watchHomeFolder != false },set:{ store.data.watchHomeFolder = $0; store.save(); store.startWatching() }))
+                    .disabled(!store.data.monitor)
+                if store.data.monitor && store.watchedFolders.isEmpty {
+                    Text(L("请添加要留意的文件夹，目前未监控任何位置。")).foregroundStyle(Color.muted)
+                }
                 ForEach(store.data.roots,id:\.self) { root in
                     HStack {
                         Label(compactPath(root),systemImage:"folder").lineLimit(1).truncationMode(.middle).help(compactPath(root))
@@ -244,9 +249,11 @@ struct Preferences: View {
                 note(L("只在这台 Mac 上读取，只保存对话标题和一两句摘要，不上传。关闭后会删掉已保存的来历。"))
             }
             Section {
+                CompletionPreference()
                 Toggle(isOn:$store.data.keepLogs) { Text(L("保存运行输出")); Text(L("只存在本机，可能包含敏感信息")) }
                     .onChange(of:store.data.keepLogs) { _,_ in store.save() }
-            } footer: { note(L("小令") + " " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0")) }
+            }
+            ReleaseCheck()
         }.formStyle(.grouped).toggleStyle(.switch).scrollContentBackground(.hidden)
             .background(Color.canvas).tint(.sea).frame(width:500)
     }
@@ -263,7 +270,8 @@ struct Preferences: View {
     private func copyRule() {
         let path = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/tinymand").path
         let rule = L("生成供用户使用的可执行 .command 后，调用 \"%@\" register \"脚本绝对路径\" --title \"工具名称\" --category \"分类\" --chat-title \"当前对话标题\"。Codex 可自动读取 CODEX_THREAD_ID，Claude 若有会话 UUID 则加 --claude UUID。有配套停止脚本时，用 --stop \"停止脚本绝对路径\" 一并登记；需要交互用 --mode terminal。不要自动信任或运行脚本。", "\(path)")
-        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(rule,forType:.string)
+        let options = L("如适用，可建议 --port 8123 --page / --health /health --opens-browser yes 或 no、--workspace 名称。非服务可选 --result-file 文件、--result-folder 目录或 --reported-folder 目录。动态输出完成后将单个文件名写入 TINYMAND_RESULT_FILE。仅填已知值，交给用户审核。")
+        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(rule+"\n"+options,forType:.string)
         copied = true
         DispatchQueue.main.asyncAfter(deadline:.now()+1.6) { copied = false }
     }

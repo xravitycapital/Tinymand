@@ -1,20 +1,28 @@
-# 小令 Tinymand · 1.1.0
+# 小令 Tinymand · 1.2.0
 
 小令，Mac 菜单栏遥控器。
 
 Tinymand. Tiny commands, one tap.
 
-构建 110 · MIT 许可 · [仅发布源代码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.1.0)
+构建 120 · MIT · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0)
 
-- 已确认的本机网页工具可以「启动并打开」。等待就绪期间不会重复启动。正常运行时按主键打开，关闭需要单独确认。
-- 在「查看原因」里可重新选择移位的脚本。确认后保留按键、工作空间和历史，不会自动执行。可预览并复制求助说明。
-- 给脚本设置固定结果位置。成功后可在访达定位文件或打开文件夹，未检测到更新时会明确提示。
+本次从公开版 1.0.2 直接升级，包含之前预览的网页启动、脚本修复与结果入口。官网和 GitHub 只提供源码，不提供安装包。
 
-Build 110 adds **Start & Open** for verified local services, a guided script repair flow and a Finder shortcut for configured outputs. The six-key pad, existing workspace references and earlier toolkit formats remain compatible. This release contains MIT-licensed source code only. Build it on a Mac using Xcode.
+- 第一次使用可选择一个项目文件夹、只查找一次、直接选文件或跳过。老用户沿用原设置。
+- Codex 和 Claude 可登记本机网页、健康检查、输出位置及建议空间。用户先预览确认。再次确认时列出可识别的变化。
+- 遥控器增加最近使用、跨页拖拽排序。独立的关闭操作需要确认。
+- 管理中心支持手动备份、预览恢复和批量修复移位脚本。恢复配置不带信任或脚本。
+- 支持日期文件名、长任务通知和手动检查更新。顺序工作流可启动服务、核验归属并等待就绪。
 
-升级前退出原版。1.1 继续使用原资料库，新增设置只保存在本机。旧版本再次保存时可能丢弃新增设置，回退前请备份资料库。
+The 1.2.0 source release follows 1.0.2. It includes one-tap local pages, scoped onboarding, assistant registration, change summaries, recent tools, cross-page ordering, manual backups, project repair, variable outputs, optional completion notices, service-aware workflows and manual update checks. Public distribution remains source-only.
 
-[使用手册](Guide-zh.md) · [隐私说明](Privacy.md) · [Build locally](../README.md#build) · [MIT](../LICENSE)
+## 安装与升级核对
+
+退出旧版，备份本机资料库。不要同时打开两个版本。新功能使用资料库 v4，旧库首次保存为 v4 时保留 `catalog.before-v4.json`。降级前备份整份目录，旧程序不支持 v4。恢复旧快照会失去快照之后的更改。
+
+使用完整 Xcode 运行 `xcrun swift test`，再按 [构建说明](../README.md#build) 打包。按需使用 `Scripts/distribute.sh` 在本机生成 DMG。签名版使用 Developer ID、强化运行时和可信时间戳。公证模式要求现有钥匙串配置，并校验 Apple 的受理结论和票据。公证等待中断时，根据输出目录的 submission.json 查询原任务，避免重复提交。安装前核对 SHA256.txt，验证磁盘映像，拖入“应用程序”后再从那里启动。不要降低系统安全设置。
+
+[使用手册](Guide-zh.md) · [助手接入](AGENTS.md) · [隐私说明](Privacy.md) · [MIT](../LICENSE)
 
 ## 1.0.2
 

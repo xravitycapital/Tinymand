@@ -14,7 +14,10 @@ public extension Tool {
     var kind: ActionKind { action?.kind ?? .script }
     var isScript: Bool { kind == .script }
     var isWorkflow: Bool { kind == .workflow }
-    var canBeStep: Bool { !isWorkflow && (!isScript || (mode == .managed && !isService)) }
+    var canBeStep: Bool {
+        !isArchived && !isWorkflow && (!isScript || (mode == .managed &&
+            (!isService || (port ?? 0) > 0 || monitorConfig?.label != nil)))
+    }
     static func workflow(_ title: String, steps: [UUID], category: String) -> Tool {
         var t = Tool(path:"",title:title,category:category)
         t.path = "workflow:" + t.id.uuidString
@@ -85,6 +88,11 @@ public extension Catalog {
         for step in steps {
             do { try step.validateTrust() }
             catch { throw Issue("Review first · " + step.title) }
+            if step.isService {
+                components += ["service-v1",String(step.port ?? 0),step.monitorConfig?.httpPath ?? "",step.monitorConfig?.label ?? "",
+                    step.stopPath ?? "",step.stopPath.flatMap { step.approved[$0] } ?? "",step.pagePath ?? ""]
+            }
+            if step.reportsResult == true { components += ["reported",step.resultLocation?.path ?? ""] }
             components += [step.id.uuidString,step.kind.rawValue,step.path,step.approved[step.path] ?? ""]
         }
         return SHA256.hash(data:try JSONEncoder().encode(components)).map { String(format:"%02x",$0) }.joined()

@@ -6,12 +6,20 @@ public struct Manifest: Codable, Sendable, Identifiable {
     public var version = 1
     public let entries: [Registration]
     public init(entries:[Registration]) { self.entries = entries }
+    static func validFields(_ entry:[String:Any]) -> Bool {
+        let keys = Set(["version","path","title","category","note","kind","stop","mode","port","origin","monitor",
+                        "pagePath","scriptOpensPage","resultLocation","reportsResult","workspace"])
+        guard Set(entry.keys).isSubset(of:keys) else { return false }
+        for (key,allowed) in [("monitor",["label","httpPath"]),("origin",["client","thread","title","hint"]),("resultLocation",["path","kind"])] {
+            if let nested = entry[key] as? [String:Any], !Set(nested.keys).isSubset(of:Set(allowed)) { return false }
+        }
+        return true
+    }
     public static func read(_ url: URL) throws -> Manifest {
         let raw = try boundedJSON(url)
         let object = try JSONSerialization.jsonObject(with:raw)
-        let allowed = Set(["version","path","title","category","note","kind","stop","mode","port","origin","monitor"])
         guard let root = object as? [String:Any], Set(root.keys) == ["format","version","entries"],
-              let entries = root["entries"] as? [[String:Any]], entries.allSatisfy({ Set($0.keys).isSubset(of:allowed) }) else {
+              let entries = root["entries"] as? [[String:Any]], entries.allSatisfy(validFields) else {
             throw Issue("Unknown manifest field. Commands and trust flags are not allowed.")
         }
         let m = try JSONDecoder().decode(Manifest.self,from:raw)

@@ -35,6 +35,21 @@ import HubCore
         try! ready.data.updateSpace(id:nil,name:spaceName,members:activeKeys)
         save("Pad",ready) { Remote() }
         // The 1.1 examples use the real pad views and an isolated output file.
+        let firstLaunch = Store(library:Library(folder:root.appendingPathComponent("first-launch")),refreshEnabled:false)
+        firstLaunch.data.needsWelcome = true
+        save("Onboarding",firstLaunch) { Remote() }
+        save("Maintenance",ready) { MaintenanceView() }
+        let approval = demo.store()
+        var suggestion = approval.data.items[0]
+        suggestion.approved = [:]
+        suggestion.pagePath = "/desk"
+        suggestion.monitorConfig = Monitor(httpPath:"/health")
+        suggestion.suggestedSpace = spaceName
+        approval.data.items[0] = suggestion
+        save("AssistantSetup",approval) { FirstUse(item:suggestion,files:try! suggestion.files.map(Script.read)) }
+        let orderDemo = demo.store()
+        for i in orderDemo.data.items.indices { orderDemo.data.items[i].favorite = true }
+        save("Reorder",orderDemo) { Remote(editing:true) }
         let personal = demo.store()
         personal.data = ready.data
         personal.online.removeAll()

@@ -5,24 +5,31 @@ struct ResultRun {
     let id:UUID
     let location:ResultLocation
     let before:ResultLocation.Snapshot
+    let dynamic:Bool
+    let channel:ResultChannel?
     init?(_ item:Tool) {
         guard item.isScript, !item.isService, let location = item.resultLocation else { return nil }
         id = item.id
         self.location = location
         before = location.snapshot()
+        dynamic = item.reportsResult == true
+        channel = dynamic ? ResultChannel(folder:location) : nil
     }
 }
 
 struct CompletedResult {
     let run:ResultRun
+    let location:ResultLocation
+    let before:ResultLocation.Snapshot
     let after:ResultLocation.Snapshot
     var change:ResultLocation.Change {
-        let now = run.location.snapshot()
+        let now = location.snapshot()
         // A later replacement must not inherit a success label from an earlier run.
-        return run.location.change(since:now == after ? run.before : now,now:now)
+        return location.change(since:now == after ? before : now,now:now)
     }
     var title:String {
-        let name = URL(fileURLWithPath:run.location.path).lastPathComponent
+        let name = URL(fileURLWithPath:location.path).lastPathComponent
+        if run.dynamic && location.kind == .folder { return L("未确认本次产生了新文件。") }
         switch change {
         case .created: return L("%@ 已生成",name)
         case .updated: return L("%@ 已更新",name)
@@ -44,11 +51,15 @@ extension Store {
         return ResultRun(item)
     }
     func finishResult(_ run:ResultRun?, success:Bool) {
+        defer { run?.channel?.cleanup() }
         guard success, let run, currentRecord(run.id)?.resultLocation == run.location else { return }
-        completedResult = CompletedResult(run:run,after:run.location.snapshot())
+        let verified = run.channel?.verifiedFile()
+        let target = verified?.0 ?? run.location
+        completedResult = CompletedResult(run:run,location:target,before:verified?.1 ?? run.before,after:target.snapshot())
     }
     func revealResult(_ id:UUID, _ location:ResultLocation) {
-        guard currentRecord(id)?.resultLocation == location,location.available else {
+        let receipt = completedResult.flatMap { $0.run.id == id && $0.run.location == currentRecord(id)?.resultLocation ? $0.location : nil }
+        guard currentRecord(id)?.resultLocation == location || receipt == location, location.available else {
             tell(L("找不到结果，请检查结果位置。")); return
         }
         if location.kind == .folder {
@@ -63,7 +74,7 @@ struct ResultCard: View {
     @EnvironmentObject var store:Store
     let result:CompletedResult
     var body: some View {
-        let location = result.run.location
+        let location = result.location
         HStack(spacing:6) {
             VStack(alignment:.leading,spacing:4) {
                 Text(result.title).font(.system(size:12.5,weight:.medium)).lineLimit(2).truncationMode(.middle)
@@ -85,13 +96,14 @@ struct ResultPicker: View {
     @EnvironmentObject var store:Store
     @Binding var location:ResultLocation?
     @Binding var name:String
+    @Binding var reports:Bool?
     var body: some View {
         HStack(spacing:10) {
             Text(L("结果位置"))
             if let location {
                 Text(compactPath(location.path)).lineLimit(1).truncationMode(.middle).help(location.path)
                 Spacer()
-                Button(L("移除")) { self.location = nil; name = "" }
+                Button(L("移除")) { self.location = nil; name = ""; reports = nil }
             } else {
                 Text(L("可选 · 固定文件或文件夹")).foregroundStyle(Color.muted)
                 Spacer()
@@ -110,10 +122,14 @@ struct ResultPicker: View {
                 }
                 location = value
                 name = ""
+                reports = nil
             }
         }
         if location?.kind == .folder {
-            TextField(L("可选 · 填写固定文件名，留空则打开文件夹"),text:$name).textFieldStyle(.roundedBorder)
+            Toggle(L("文件名每次不同，由工具报告结果"),isOn:Binding(get:{ reports == true },set:{ reports = $0 ? true : nil; name = "" }))
+            if reports == true {
+                Text(L("工具需要把文件名写入 TINYMAND_RESULT_FILE。只核对选定文件夹的第一层。")).font(.caption).foregroundStyle(Color.muted)
+            } else { TextField(L("可选 · 填写固定文件名，留空则打开文件夹"),text:$name).textFieldStyle(.roundedBorder) }
         }
     }
 }

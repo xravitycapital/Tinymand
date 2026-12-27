@@ -82,6 +82,10 @@ struct ReadyStep: View {
                 Button { run(item) } label: {
                     Label(store.offersBoth(item) ? L("启动服务") : store.actionTitle(item),systemImage:store.active(item) ? "arrow.right" : "play.fill").frame(maxWidth:.infinity)
                 }.buttonStyle(ActionStyle(height:40)).keyboardShortcut(.defaultAction).padding(.top,6)
+                if !store.data.isPinned(item),let destination = store.data.spaces.first(where:{ $0.toolIDs.contains(id) }) {
+                    Button(L("前往空间「%@」",destination.name)) { store.sheet = nil; store.switchSpace(destination.id) }
+                        .foregroundStyle(Color.link).buttonStyle(.plain)
+                }
                 HStack(spacing:18) {
                     if !store.data.isPinned(item) {
                         Button(L("放到遥控器")) { store.toggle(item) }
@@ -132,6 +136,7 @@ struct PanelContent: View {
     var body: some View {
         Group {
             switch panel {
+            case .maintenance: MaintenanceView()
             case .input(let item,let spec): InputSheet(item:item,spec:spec)
             case .source(let item,let path): EditSource(item:item,path:path)
             case .target(let item): TargetReview(item:item)

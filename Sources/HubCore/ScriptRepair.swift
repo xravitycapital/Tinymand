@@ -42,6 +42,7 @@ public struct ScriptRepair: Sendable {
         var approved = candidate
         approved.approved = Dictionary(uniqueKeysWithValues:scripts.map { ($0.path,$0.digest) })
         approved.approvedSignals = Set(scripts.flatMap(\.risks)).sorted()
+        approved.baseline = ReviewBaseline(approved,scripts:scripts)
         _ = try Script.verified(approved)
         guard !Readiness.inspect(approved).preventsLaunch else { throw Issue("文件已变更") }
         var next = catalog

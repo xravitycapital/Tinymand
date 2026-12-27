@@ -22,6 +22,10 @@ public struct Tool: Codable, Identifiable, Equatable, Sendable {
     /// These preferences only make sense on the Mac where they were chosen.
     public var scriptOpensPage: Bool?
     public var resultLocation: ResultLocation?
+    public var reportsResult: Bool?
+    public var suggestedSpace: String?
+    public var baseline: ReviewBaseline?
+    public var hasRegistrationOptions:Bool { suggestedSpace != nil || resultLocation != nil || pagePath != nil || monitorConfig != nil }
     public var approvedSignals:[String]?
     public var stopIdentity: StopIdentity?
     public var archivedAt: Date?
@@ -94,6 +98,10 @@ public struct Catalog: Codable, Sendable {
     public var history: [Record] = []
     public var counts: [String:Usage]?
     public var monitor = true
+    /// Nil preserves the established watch scope of pre-1.2 libraries.
+    public var watchHomeFolder: Bool?
+    public var needsWelcome: Bool?
+    public var completionAlerts: Bool?
     public var keepLogs = true
     public var shortcut = false
     /// Whether local assistant records may be read. Nil until the user has been asked.
@@ -110,6 +118,7 @@ public struct Catalog: Codable, Sendable {
             item.approved = [:]
             item.stopIdentity = nil
             item.approvedSignals = nil
+            item.baseline = nil
             used.formUnion(item.files)
             if manual { ignored.removeAll { item.files.contains($0) } }
             items.append(item)

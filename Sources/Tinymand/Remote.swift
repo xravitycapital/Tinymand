@@ -38,15 +38,23 @@ struct Remote: View {
     @EnvironmentObject var store: Store
     @State var query = ""
     @State var browsing = false
+    @State private var recent = false
     @State var editing = false
     @State private var page = 0
     @State private var marked: UUID?
+    @State private var keyFrames = [UUID:CGRect]()
+    @State private var pageFrames = [Int:CGRect]()
+    @GestureState private var dragging:DragLocation?
+    private struct DragLocation:Equatable {
+        let key:UUID
+        let point:CGPoint
+    }
     @State private var drop = false
     @FocusState private var typing: Bool
 
     private func add() { store.from(.pad) { store.bring(); store.pickFiles(toPad:true) } }
     private func reset(_ keepSpot: Bool = false) {
-        query = ""; browsing = false; editing = false; page = 0; marked = nil; typing = true
+        query = ""; browsing = false; recent = false; editing = false; page = 0; marked = nil; typing = true
         if !keepSpot { store.spot = nil }
     }
     private var searching: Bool { !query.trimmingCharacters(in:.whitespaces).isEmpty }
@@ -59,6 +67,8 @@ struct Remote: View {
         Group {
             if store.host == .pad, let panel = store.sheet {
                 PanelContent(panel:panel).id(panel.id).environment(\.padWidth,Self.width)
+            } else if store.data.needsWelcome == true {
+                Onboarding().padding(20)
             } else { deck }
         }
         .frame(width:Self.width).foregroundStyle(Color.ink).tint(.sea)
@@ -73,6 +83,7 @@ struct Remote: View {
         } isTargeted: { drop = $0 }
         .preferredColorScheme(.dark)
         .onChange(of:store.data.activeSpace) { reset() }
+        .onChange(of:editing) { if !editing { keyFrames = [:]; pageFrames = [:] } }
         .onChange(of:store.padOpened) { reset(true) }
         .onExitCommand {
             if store.dismissPadStep() { return }
@@ -129,7 +140,7 @@ struct Remote: View {
             HStack {
                 VStack(alignment:.leading,spacing:2) {
                     Text(L("编辑按键")).font(.system(size:14,weight:.semibold))
-                    Text(L("点按键改样子，用箭头换位置")).font(.system(size:11.5)).foregroundStyle(Color.muted)
+                    Text(L("拖动或用箭头排序，拖到页码可跨页")).font(.system(size:11.5)).foregroundStyle(Color.muted)
                 }
                 Spacer()
                 Button(L("完成")) { editing = false; typing = true }.buttonStyle(ActionStyle(height:28)).keyboardShortcut(.defaultAction)
@@ -146,7 +157,7 @@ struct Remote: View {
                     }
                 }.padding(.horizontal,10).frame(height:32).background(Color.white.opacity(0.07),in:RoundedRectangle(cornerRadius:9))
                 Menu {
-                    if !store.data.pinned.isEmpty { Button(L("编辑按键")) { query = ""; browsing = false; editing = true } }
+                    if !store.data.pinned.isEmpty { Button(L("编辑按键")) { query = ""; browsing = false; recent = false; editing = true } }
                     Button(L("添加工具…")) { add() }
                     Button(L("新建工作空间…")) { store.editWorkspace(nil) }
                     Button(L("导入工具包…")) { store.openKitPicker() }
@@ -167,7 +178,10 @@ struct Remote: View {
             if editing { addKey.padding(.leading,8) }
             else if listing { FootButton(L("返回"),icon:"chevron.left") { reset() } }
             else if !store.data.items.isEmpty {
-                FootButton(L("全部工具")) { browsing = true }
+                FootButton(L("全部工具")) { recent = false; browsing = true }
+                if !store.recentKeys.isEmpty {
+                    FootButton(L("最近使用"),icon:"clock") { recent = true; browsing = true }
+                }
             }
             Spacer(minLength:0)
             FootButton(L("管理中心")) { store.show() }
@@ -192,20 +206,62 @@ struct Remote: View {
             } else if store.discovery?.running != true || !store.data.items.isEmpty { empty.padding(.horizontal,20).padding(.top,14).padding(.bottom,24).frame(maxWidth:.infinity) }
         } else {
             LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:3),spacing:8) {
-                ForEach(shown) { KeyTile(item:$0,editing:editing) }
+                ForEach(shown) { item in
+                    if editing {
+                        movable(item,visible:shown)
+                    } else { KeyTile(item:item,editing:false) }
+                }
             }.padding(.horizontal,12).padding(.bottom,pages > 1 ? 4 : 12)
             if pages > 1 { dots(current,pages) }
         }
         let others = store.data.items.filter { tool in store.active(tool) && !shown.contains { $0.id == tool.id } }
         if !editing && !others.isEmpty { list([(L("正在运行"),others)]) }
     }
+    /// All drag coordinates stay in the pad, including a drop on a different page.
+    /// No file URLs, tool identifiers or paths are written to a system pasteboard.
+    private func movable(_ item:Tool,visible:[Tool]) -> some View {
+        let selected = dragging?.key == item.id
+        let target = dragging.map { keyFrames[item.id]?.contains($0.point) == true } ?? false
+        let dragValue = store.dragValue(item)
+        return KeyTile(item:item,editing:true)
+            .onGeometryChange(for:CGRect.self,of:{ $0.frame(in:.global) }) { keyFrames[item.id] = $0 }
+            .overlay(alignment:.top) {
+                Color.clear.frame(height:61).contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance:5,coordinateSpace:.global)
+                        .updating($dragging) { value,state,_ in state = DragLocation(key:item.id,point:value.location) }
+                        .onEnded { value in
+                            if let destination = pageFrames.first(where:{ $0.value.contains(value.location) })?.key {
+                                if store.reorder([dragValue],to:destination*6) { page = destination }
+                            } else if let other = visible.first(where:{ keyFrames[$0.id]?.contains(value.location) == true }),
+                                      let offset = store.data.pinned.firstIndex(where:{ $0.id == other.id }) {
+                                _ = store.reorder([dragValue],to:offset)
+                            }
+                        })
+                    .onTapGesture { store.from(.pad) { store.present(.key(item)) } }
+                    .accessibilityHidden(true)
+            }
+            .overlay { RoundedRectangle(cornerRadius:16).stroke(target ? Color.sea : Color.clear,lineWidth:2).allowsHitTesting(false) }
+            .opacity(selected ? 0.6 : 1)
+            .onKeyPress(.leftArrow) { store.moveByKey(item,-1); return .handled }
+            .onKeyPress(.rightArrow) { store.moveByKey(item,1); return .handled }
+    }
     private func dots(_ current: Int, _ pages: Int) -> some View {
         HStack(spacing:2) {
             SmallButton(icon:"chevron.left",name:L("上一页")) { page = current-1 }.disabled(current == 0).opacity(current == 0 ? 0.3 : 1)
-            ForEach(0..<pages,id:\.self) { i in
+            let first = max(0,min(current-3,pages-7))
+            ForEach(first..<min(first+7,pages),id:\.self) { i in
                 Button { page = i } label: {
-                    Circle().fill(i == current ? Color.ink : Color.white.opacity(0.25)).frame(width:6,height:6).frame(width:16,height:24).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel(L("第 %@ 页",String(i+1))).accessibilityAddTraits(i == current ? .isSelected : [])
+                    if editing {
+                        Text(String(i+1)).font(.system(size:11,weight:.medium))
+                            .frame(width:26,height:24).background(Color.white.opacity(i == current ? 0.2 : 0.05),in:Capsule())
+                            .contentShape(Rectangle())
+                    } else {
+                        Circle().fill(i == current ? Color.ink : Color.white.opacity(0.25)).frame(width:6,height:6).frame(width:16,height:24).contentShape(Rectangle())
+                    }
+                }.buttonStyle(.plain)
+                    .onGeometryChange(for:CGRect.self,of:{ $0.frame(in:.global) }) { pageFrames[i] = $0 }
+                    .overlay { Capsule().stroke(dragging.map { pageFrames[i]?.contains($0.point) == true } == true ? Color.sea : Color.clear,lineWidth:2).allowsHitTesting(false) }
+                    .accessibilityLabel(L("第 %@ 页",String(i+1))).accessibilityAddTraits(i == current ? .isSelected : [])
             }
             SmallButton(icon:"chevron.right",name:L("下一页")) { page = current+1 }.disabled(current == pages-1).opacity(current == pages-1 ? 0.3 : 1)
         }.frame(maxWidth:.infinity).padding(.bottom,8)
@@ -213,7 +269,8 @@ struct Remote: View {
 
     // MARK: Lists
     private var sections: [(String,[Tool])] {
-        store.grouped(store.data.items.filter { !$0.isArchived || store.active($0) }
+        if recent { return [(L("最近使用"),store.recentKeys)] }
+        return store.grouped(store.data.items.filter { !$0.isArchived || store.active($0) }
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending })
     }
     @ViewBuilder private func list(_ groups: [(String,[Tool])]) -> some View {
@@ -332,7 +389,7 @@ struct PadRow: View {
             .accessibilityElement(children:.contain).accessibilityLabel(item.title + " · " + L(store.live(item).title))
             .contextMenu {
                 if store.canOfferClose(item) { Button(store.webCloseTitle(item)) { store.closeWeb(item) } }
-                if let location = item.resultLocation { Button(location.button) { store.revealResult(item.id,location) } }
+                if let location = item.resultLocation, !store.pending(item) { Button(location.button) { store.revealResult(item.id,location) } }
                 Button(L("显示详情")) { store.show(item) }
                 Button(store.data.isPinned(item) ? L("移出常用") : L("放到遥控器")) { store.toggle(item) }
             }
@@ -448,10 +505,10 @@ struct KeyTile: View {
             }
             if editing {
                 HStack(spacing:0) {
-                    SmallButton(icon:"chevron.left",name:L("前移")) { store.data.move(item,by:-1); store.save() }
+                    SmallButton(icon:"chevron.left",name:L("前移")) { store.moveByKey(item,-1) }
                         .disabled(store.data.pinned.first?.id == item.id)
                     SmallButton(icon:"minus.circle",name:L("移出常用")) { store.toggle(item) }
-                    SmallButton(icon:"chevron.right",name:L("后移")) { store.data.move(item,by:1); store.save() }
+                    SmallButton(icon:"chevron.right",name:L("后移")) { store.moveByKey(item,1) }
                         .disabled(store.data.pinned.last?.id == item.id)
                 }.padding(.bottom,1)
             }
@@ -465,7 +522,7 @@ struct KeyTile: View {
             Button(L("显示详情")) { store.show(item) }
             Button(L("编辑按键…")) { editKey() }.disabled(store.busy(item))
             if store.canOfferClose(item) { Button(store.webCloseTitle(item)) { store.closeWeb(item) } }
-            if let location = item.resultLocation { Button(location.button) { store.revealResult(item.id,location) } }
+            if let location = item.resultLocation, !store.pending(item) { Button(location.button) { store.revealResult(item.id,location) } }
             Button(store.data.isPinned(item) ? L("移出常用") : L("加入常用")) { store.toggle(item) }
         }
     }

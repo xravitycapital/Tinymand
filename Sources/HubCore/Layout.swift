@@ -27,6 +27,10 @@ public struct Layout: Codable, Sendable, Identifiable {
         let selected = pinned + catalog.items.filter { !$0.isArchived && !chosen.contains($0.id) && (!onlyFavorites || deps.contains($0.id)) }
         guard Set(selected.map(\.id)).count == selected.count else { throw Issue("Duplicate ID") }
         let ids = Dictionary(uniqueKeysWithValues:selected.enumerated().map { ($0.element.id,"key-\($0.offset+1)") })
+        let serviceIDs = Set(selected.filter(\.isService).map(\.id))
+        guard !selected.contains(where:{ $0.isWorkflow && !serviceIDs.isDisjoint(with:$0.action?.steps ?? []) }) else {
+            throw Issue("含服务的工作流需在本机设置，请单独分享各步骤。")
+        }
         self.keys = try selected.map { t in
             let id = ids[t.id]!
             let steps = try (t.action?.steps ?? []).map { step -> String in

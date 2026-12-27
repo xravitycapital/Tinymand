@@ -65,6 +65,7 @@ struct Sidebar: View {
                 foot("arrow.clockwise",L("刷新运行状态")) { store.refreshStatus() }.disabled(store.manualRefresh)
                     .help(store.checkedAt.map { L("上次检查：%@",$0.formatted(.dateTime.hour().minute())) } ?? L("刷新运行状态"))
                 foot("clock.arrow.circlepath",L("运行历史")) { store.sheet = .history }
+                foot("externaldrive",L("备份与修复")) { store.sheet = .maintenance }
                 foot("gearshape",L("设置")) { store.openSettings?() }
             }.padding(.leading,24).padding(.top,8).padding(.bottom,14)
         }.buttonStyle(.plain).font(.system(size:13)).background(Color.quiet.ignoresSafeArea())
@@ -102,7 +103,8 @@ struct LibraryView: View {
         return VStack(spacing:14) {
             Image(systemName:emptyPad ? "square.grid.2x2" : store.data.items.isEmpty ? "square.stack.3d.up" : "magnifyingglass")
                 .font(.system(size:36,weight:.light)).foregroundStyle(Color.muted)
-            if emptyPad {
+            if store.data.needsWelcome == true { Onboarding() }
+            else if emptyPad {
                 Text(L("这个空间还没有按键")).font(.title3.weight(.semibold))
                 if let current = store.data.currentSpace, store.data.items.contains(where:{ !$0.isArchived }) {
                     Text(L("选择已有工具，或添加新的文件和应用。")).foregroundStyle(Color.muted)

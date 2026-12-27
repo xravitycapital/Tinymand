@@ -68,7 +68,7 @@ public extension Catalog {
                 let collisions = items.filter { $0.id != items[i].id && !Set($0.files).isDisjoint(with:tool.files) }
                 guard !collisions.contains(where:{ !$0.approved.isEmpty || pinnedAnywhere($0) || referenced($0) || $0.isArchived }) else { continue }
                 // The assistant may name a file a moment after writing it. A tool already in use keeps what it has.
-                guard items[i].approved.isEmpty, arrivals?.contains(items[i].id) == true, Set(items[i].files).isSubset(of:tool.files) else { continue }
+                guard items[i].approved.isEmpty, !items[i].hasRegistrationOptions,arrivals?.contains(items[i].id) == true, Set(items[i].files).isSubset(of:tool.files) else { continue }
                 var better = tool
                 better.id = items[i].id; better.added = items[i].added; better.background = items[i].background; better.origins = tool.origins ?? items[i].origins
                 better.favorite = items[i].favorite; better.position = items[i].position; better.keyTitle = items[i].keyTitle

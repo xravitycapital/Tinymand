@@ -9,6 +9,7 @@ struct TargetReview: View {
     @State private var files:[Script] = []
     @State private var needsReview:Set<UUID> = []
     @State private var token: String?
+    @State private var acceptSpace = true
     @State private var issue = ""
     @State var done = false
     var body: some View {
@@ -73,12 +74,13 @@ struct TargetReview: View {
                     }
                 }.frame(maxWidth:.infinity,alignment:.leading)
             }.frame(height:item.isWorkflow ? 220 : 116)
+            if let name = item.suggestedSpace { Toggle(L("确认后加入空间「%@」",name),isOn:$acceptSpace) }
             if !issue.isEmpty { Text(L(issue)).foregroundStyle(Color.warn) }
             HStack {
                 Text(L("确认不会运行它")).font(.caption).foregroundStyle(Color.muted)
                 Spacer()
                 Button(L("取消")) { if let returnToFlow { returnToFlow() } else { store.sheet = nil } }.buttonStyle(ActionStyle(primary:false)).keyboardShortcut(.cancelAction)
-                Button(L("没问题，确认")) { if let token, store.acceptTarget(item,token:token) { if let returnToFlow { returnToFlow() } else { done = true } } }
+                Button(L("没问题，确认")) { if let token, store.acceptTarget(item,token:token,acceptSpace:acceptSpace) { if let returnToFlow { returnToFlow() } else { done = true } } }
                     .disabled(token == nil).buttonStyle(ActionStyle())
             }
         }.padding(24).sheetWidth(500).onAppear(perform:refresh)
@@ -99,7 +101,7 @@ struct WorkflowEditor: View {
                 Spacer()
                 Menu(L("添加步骤")) {
                     ForEach(store.data.items.filter { !$0.isArchived && $0.canBeStep && !ids.contains($0.id) }) { entry in
-                        Button(entry.title + " · " + entry.folderName) { ids.append(entry.id) }
+                        Button(entry.title + " · " + (entry.isService ? L("等待就绪…") : entry.folderName)) { ids.append(entry.id) }
                     }
                 }.fixedSize().disabled(ids.count >= 20)
             }
@@ -118,7 +120,7 @@ struct WorkflowEditor: View {
                     }
                 }
             }.frame(height:190)
-            Text(L("可以加应用、文档和后台运行的脚本。每一步都要先确认过。脚本跑完才会继续，有一步失败就停下。"))
+            Text(L("可添加应用、文档、后台脚本和已设端口或系统服务名称的后台服务。每步需确认。服务就绪后继续，超时或失败会停止后续步骤。取消不会关闭服务。"))
                 .font(.callout).foregroundStyle(Color.muted).fixedSize(horizontal:false,vertical:true)
             HStack {
                 Spacer()

@@ -5,6 +5,7 @@ extension Store {
     /// Personal folders, plus the ones the user chose elsewhere.
     var watchedFolders: [String] {
         let home = watchHome
+        if data.watchHomeFolder == false { return data.roots }
         return [home] + data.roots.filter { !$0.hasPrefix(home + "/") && $0 != home }
     }
     private static let positionKey = "watchedUpTo"
@@ -17,10 +18,10 @@ extension Store {
             guard names.contains(where:{ $0.contains("/Inbox/") }) else { return }
             Task { @MainActor in self?.receive() }
         }) { watchers.append(watch) }
-        guard data.monitor else { return }
+        guard data.monitor, !watchedFolders.isEmpty else { return }
         // Continues where the last session stopped, so tools made while Tinymand was closed are noticed as well.
         let last = (UserDefaults.standard.object(forKey:Self.positionKey) as? NSNumber)?.uint64Value
-        if let watch = FolderWatch(watchedFolders,suffix:".command",skipping:Arrivals.skipped(watchHome),since:last,found:{ [weak self] names in
+        if let watch = FolderWatch(watchedFolders,suffix:".command",skipping:data.watchHomeFolder == false ? [] : Arrivals.skipped(watchHome),since:last,found:{ [weak self] names in
             Task { @MainActor in self?.arrived(names) }
         }) { watchers.append(watch) }
     }

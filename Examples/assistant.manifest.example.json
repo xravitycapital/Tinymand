@@ -1,0 +1,18 @@
+{
+  "format": "taprow.manifest",
+  "version": 1,
+  "entries": [
+    {
+      "version": 1, "path": "/absolute/path/start.sh", "mode": "managed",
+      "title": "Research desk", "workspace": "Research",
+      "port": 8123, "pagePath": "/desk", "monitor": { "httpPath": "/health" },
+      "scriptOpensPage": false
+    },
+    {
+      "version": 1, "path": "/absolute/path/report.sh", "mode": "managed",
+      "title": "Weekly report", "workspace": "Research",
+      "resultLocation": { "kind": "folder", "path": "/absolute/path/Reports" },
+      "reportsResult": true
+    }
+  ]
+}

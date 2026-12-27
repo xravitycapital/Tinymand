@@ -48,7 +48,7 @@ struct Detail: View {
                         }.buttonStyle(ActionStyle(primary:false))
                     }
                     if item.isScript { RunChecks(item:item) }
-                    if let location = item.resultLocation, !item.isService {
+                    if let location = item.resultLocation, !item.isService, !pending {
                         VStack(alignment:.leading,spacing:5) {
                             Text(L("结果位置")).font(.callout.weight(.medium))
                             Text(compactPath(location.path)).font(.caption).lineLimit(2).truncationMode(.middle)

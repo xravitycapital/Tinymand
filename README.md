@@ -6,11 +6,11 @@
 
 [官网 / Website](https://xravity.xyz/tinymand/) · [中文指南](Docs/Guide-zh.md) · [Build](#build) · [Toolkits](Docs/Toolkits.md) · [Privacy](Docs/Privacy.md) · [MIT](LICENSE)
 
-Tinymand 1.1.0 · Build 110 · macOS 15+ · Tested on Apple silicon · SwiftUI + AppKit
+Tinymand 1.2.0 · Build 120 · macOS 15+ · Tested on Apple silicon · SwiftUI + AppKit
 
-**源码发布**　[获取 1.1.0 源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.1.0)，使用完整 Xcode 在 Mac 上构建。本版不提供安装包。
+**源码发布**　[获取 1.2.0 源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0)，使用完整 Xcode 在 Mac 上构建。本版不提供安装包。
 
-**Source release**　[Get the 1.1.0 source](https://github.com/xravitycapital/Tinymand/releases/tag/v1.1.0) and build locally with Xcode. No installer is distributed.
+**Source release**　[Get the 1.2.0 source](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0) and build locally with Xcode. No installer is distributed.
 
 <table>
 <tr><td width="50%"><img src="Docs/Preview/PadReady-en.png" alt="Open a ready service or stop it separately"></td>
@@ -19,7 +19,15 @@ Tinymand 1.1.0 · Build 110 · macOS 15+ · Tested on Apple silicon · SwiftUI +
 
 Screenshots use simulated tools. No account, cloud database or AI API key is needed.
 
-## New in 1.1
+## New in 1.2
+
+- [Choose one project](Docs/Preview/Onboarding-en.png), search local drives once, add a single file or skip. Existing libraries keep their settings.
+- Review [suggestions from Codex or Claude](Docs/Preview/AssistantSetup-en.png) for a local page, health check, output and workspace. See recognized changes since your previous approval. No script snapshots are stored for comparison.
+- Visit **Recent**, or [drag a key](Docs/Preview/Reorder-en.png) onto another key or page number in Edit Keys. Each workspace keeps its own order.
+- Use [Backup & Repair](Docs/Preview/Maintenance-en.png) to save an unencrypted local configuration backup or preview matches after moving a project. Keep the scripts themselves in your own backup. Restored items need approval.
+- Workflows wait for verified background services. Scripts can report dated file names in a designated folder. Opt into private notifications for longer tasks. Check for stable GitHub releases manually in Settings.
+
+### Using the remote
 
 - **Start & Open.** Under Library → Edit → Advanced, enter a local port and page path. Add a read-only health path if available. Once the script is approved, the pad waits up to 60 seconds for a verified listener and a successful health response before opening the page. Reopen it with **Open**. Stopping is separate and requires confirmation. For launchers that open their own browser, select **The script opens the page itself**.
 - **Repair a moved script.** Select **Details → Choose File Again**, review the files and press **Confirm & Keep Key**. The original key, workspaces and history stay in place. Review never launches a script. [Preview the check](Docs/Preview/PadDiagnosis-en.png) and [the review](Docs/Preview/PadRepair-en.png).
@@ -59,14 +67,18 @@ Tests use temporary files, Python 3 and local loopback ports. Use the packaged a
 
 ## 中文上手
 
-1.1 的遥控器可以[一键打开本地网页](Docs/Preview/PadReady-zh-Hans.png)、[找回移位的脚本](Docs/Preview/PadDiagnosis-zh-Hans.png)，还能在运行后[直接找到结果](Docs/Preview/PadResult-zh-Hans.png)。设置和故障处理见[使用手册](Docs/Guide-zh.md)。
+1.2 首次打开时可[选择项目文件夹](Docs/Preview/Onboarding-zh-Hans.png)。[审核助手建议](Docs/Preview/AssistantSetup-zh-Hans.png)后，常用工具就能在菜单栏里找到。支持[跨页排序](Docs/Preview/Reorder-zh-Hans.png)、[本地备份和批量修复](Docs/Preview/Maintenance-zh-Hans.png)。遥控器还可以[一键打开本地网页](Docs/Preview/PadReady-zh-Hans.png)、[找回移位的脚本](Docs/Preview/PadDiagnosis-zh-Hans.png)，还能在运行后[直接找到结果](Docs/Preview/PadResult-zh-Hans.png)。设置和故障处理见[使用手册](Docs/Guide-zh.md)。
 
 升级时请先退出旧版，再打开小令。资料库位置没有变，已有工具、确认记录和常用按键会沿用。
 
 1. 准备装有完整 Xcode 的 Mac。下载源码并解压，在含 Package.swift 的目录运行上面的构建命令。把生成的 **dist/Tinymand.app** 放进“应用程序”。
-2. 打开后点菜单栏星芒图标。首次会查找本机脚本，可停止。确认文件来源后，再按一次才执行。
+2. 打开后点菜单栏星芒图标。首次可选择一个文件夹、自动查找一次、直接添加文件或跳过。确认文件来源后，再按一次才执行。
 3. 点“新建空间”安排一套常用按键。同一排就能“分享工具包”和“导入工具包”。接收方可以选择本机文件，导入不会自动运行。
 4. [中文使用说明](Docs/Guide-zh.md) · [工具包操作指南](Docs/Toolkits.md) · [Codex 与 Claude 登记示例](Docs/AGENTS.md)
+
+### Local disk image
+
+Run `Scripts/distribute.sh --local` from a clean checkout to create an ad hoc disk image under `dist/1.2.0`. It is for local evaluation only. For a Developer ID build, set `TINYMAND_SIGN_ID` to the certificate hash and use `--sign`. Only `--notarize` uploads the signed disk image to Apple. It requires `TINYMAND_NOTARY_PROFILE` naming a saved notarytool profile. Use a separate empty destination for each build. Never put signing credentials in the repository. See [release checks](Docs/Release.md).
 
 ## Before sharing
 

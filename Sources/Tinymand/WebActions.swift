@@ -69,7 +69,7 @@ extension Store {
         guard let port = item.port, item.localPage != nil else { return false }
         if let issue = webIssue(item) { failPage(item,issue); return false }
         guard !pending(item), webIntent(item) == .startPage else { tell(L("状态已变化，请核对当前按钮。")); return false }
-        guard pageRequests[item.id] == nil, observations[item.id]?.hasEvidence != true,
+        guard pageRequests[item.id] == nil, !serviceWaits.keys.contains(where:{ currentRecord($0)?.port == port }), observations[item.id]?.hasEvidence != true,
               !pageRequests.values.contains(where:{ $0.tool.port == port }),
               !LocalPort().check(port:port) else {
             failPage(item,.conflict)
@@ -136,7 +136,7 @@ extension Store {
     }
 
     func canOfferClose(_ item:Tool) -> Bool {
-        guard item.localPage != nil, !pending(item), pageRequests[item.id] == nil,
+        guard item.localPage != nil, !pending(item), serviceWaits[item.id] == nil, pageRequests[item.id] == nil,
               !interrupted.contains(item.id), !stopping.contains(item.id), stopChecks[item.id] == nil, !halting.contains(item.id) else { return false }
         return processes[item.id]?.isRunning == true || webOwners[item.id] != nil || terminals[item.id] != nil
     }

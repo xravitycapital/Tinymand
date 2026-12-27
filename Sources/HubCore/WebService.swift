@@ -87,7 +87,7 @@ public struct WebProbe: Sendable {
         let basic = await ServiceMonitor().inspect(port:item.port,monitor:Monitor(label:monitor?.label))
         let unresolved = Self(report:Observation(listening:basic.listening,job:basic.job,
             requestedHTTP:monitor?.httpPath != nil),owner:nil)
-        guard let port = item.port, item.localPage != nil, basic.listening == true,
+        guard let port = item.port, item.isScript, basic.listening == true,
               let owner = ProcessWitness.listener(port:port), owner.belongs(to:item,root:root,previous:previous) else { return unresolved }
         guard monitor?.httpPath != nil else { return Self(report:basic,owner:owner) }
         let full = await ServiceMonitor().inspect(port:port,monitor:monitor)

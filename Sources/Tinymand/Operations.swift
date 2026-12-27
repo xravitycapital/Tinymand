@@ -38,13 +38,17 @@ extension Store {
             sheet = nil; refreshFacts(); show(update)
         } catch { alert(L("无法保存"),error.localizedDescription) }
     }
-    @discardableResult func acceptTarget(_ tool: Tool,token: String) -> Bool {
+    @discardableResult func acceptTarget(_ tool: Tool,token: String,acceptSpace:Bool = true) -> Bool {
         do {
             guard try data.reviewToken(for:tool) == token, data.items.contains(tool) else { throw Issue("Target changed. Review again.") }
             var updated = tool
             updated.approved = [tool.path:token]
+            var next = data
+            guard let i = next.items.firstIndex(of:tool) else { return false }
+            next.items[i] = updated
+            try next.placeReviewed(tool.id,acceptSuggestion:acceptSpace)
+            guard commitSpaces(next) else { return false }
             changed.remove(tool.id)
-            put(updated)
             return true
         } catch { alert(L("暂时无法确认"),error.localizedDescription); return false }
     }
@@ -57,14 +61,17 @@ extension Store {
             guard item.kind == .document,NSWorkspace.shared.open(url) else { throw Issue("Unable to open document") }
         }
     }
-    func startAction(_ item: Tool) {
+    func startAction(_ item:Tool,askWorkflow:((String)->Bool)? = nil) {
         guard !busy(item) else { return }
         do {
             guard try item.approved[item.path] == data.reviewToken(for:item) else { throw Issue("Review required") }
             let steps = item.isWorkflow ? try data.plan(for:item) : [item]
             if item.isWorkflow {
-                let summary = steps.enumerated().map { "\($0.offset+1).  \($0.element.title)\n\(compactPath($0.element.path))" }.joined(separator:"\n")
-                guard confirm(L("按顺序执行工作流？"),summary,L("运行")) else { return }
+                let summary = steps.enumerated().map { index,step in
+                    let hint = step.isService ? " · " + L("启动或复用并等待就绪") : ""
+                    return "\(index+1).  " + step.title + hint + "\n" + compactPath(step.path)
+                }.joined(separator:"\n")
+                guard (askWorkflow?(summary) ?? confirm(L("按顺序执行工作流？"),summary,L("运行"))) else { return }
             }
             guard !busy(item), data.items.contains(item) else { return }
             if item.isWorkflow { mark(item) }
@@ -74,9 +81,11 @@ extension Store {
                     for step in steps {
                         try Task.checkCancellation()
                         guard data.items.contains(step),data.items.contains(item),
-                              !item.isWorkflow || !busy(step) else { throw Issue("Step changed or busy · " + step.title) }
+                              !item.isWorkflow || step.isService || !busy(step) else { throw Issue("Step changed or busy · " + step.title) }
                         currentStep[item.id] = step.id
-                        if step.isScript {
+                        if step.isScript && step.isService {
+                            try await ensureService(step,for:item)
+                        } else if step.isScript {
                             let inspected = try Script.verified(step)
                             if !inspected[0].risks.isEmpty {
                                 guard confirm(L("确认执行此步骤？"),step.path + "\n" + inspected[0].risks.map { L($0) }.joined(separator:" · "),L("继续执行")) else {
@@ -87,11 +96,11 @@ extension Store {
                             let resultRun = beginResult(step)
                             let outcome: Completion = try await withCheckedThrowingContinuation { continuation in
                                 do {
-                                    self.processes[step.id] = try ManagedRunner().start(step,action:.start) {
+                                    self.processes[step.id] = try ManagedRunner().start(step,action:.start,input:nil,result:resultRun?.channel) {
                                         continuation.resume(returning:$0)
                                     }
                                     self.mark(step)
-                                } catch { continuation.resume(throwing:error) }
+                                } catch { resultRun?.channel?.cleanup(); continuation.resume(throwing:error) }
                             }
                             processes[step.id] = nil
                             let ok = outcome.status == 0 && !outcome.signaled && !Task.isCancelled
@@ -108,9 +117,9 @@ extension Store {
                     try Task.checkCancellation()
                     log(Record(tool:item,action:.start,result:item.isWorkflow ? "执行成功" : "已打开"))
                 } catch {
-                    let reason = error is CancellationError ? "已取消" : error.localizedDescription
+                    let reason = error is CancellationError ? L("已取消") : L(error.localizedDescription)
                     log(Record(tool:item,action:.start,result:"未完成",output:reason,failed:true))
-                    if !(error is CancellationError) { alert("未完成",reason) }
+                    if !(error is CancellationError) { tell(L("未完成") + " · " + reason,seconds:12) }
                 }
             }
         } catch { changed.insert(item.id); alert(L("请重新确认"),error.localizedDescription) }

@@ -31,7 +31,7 @@ struct TerminalTask {
 extension Store {
     func live(_ item: Tool) -> Live {
         if stopChecks[item.id] != nil || stopping.contains(item.id) || (item.localPage != nil && interrupted.contains(item.id)) { return .closing }
-        if pageRequests[item.id] != nil { return .working }
+        if pageRequests[item.id] != nil || serviceWaits[item.id] != nil { return .working }
         if item.localPage != nil {
             if pageIssues[item.id] != nil { return .degraded }
             if let report = observations[item.id], report.listening == true {
@@ -57,7 +57,7 @@ extension Store {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("TinymandReceipts",isDirectory:true)
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
         let receipt = folder.appendingPathComponent(UUID().uuidString)
-        let url = try TerminalBridge.launcher(for:item,action:action,receipt:receipt)
+        let url = try TerminalBridge.launcher(for:item,action:action,receipt:receipt,result:resultRun?.channel)
         let app = URL(fileURLWithPath:"/System/Applications/Utilities/Terminal.app")
         terminals[item.id] = TerminalTask(tool:item,action:action,receipt:receipt,resultRun:resultRun)
         if trouble?.tool == item.id { trouble = nil }
@@ -66,6 +66,7 @@ extension Store {
             Task { @MainActor in
                 guard self.terminals[item.id]?.receipt == receipt else { return }
                 if let error {
+                    resultRun?.channel?.cleanup()
                     self.pageRequests[item.id] = nil
                     self.terminals[item.id] = nil
                     self.log(Record(tool:item,action:action,result:"终端打开失败",output:error.localizedDescription,failed:true))
@@ -121,6 +122,7 @@ extension Store {
     }
     func actionTitle(_ item: Tool) -> String {
         let intent = control(item)
+        if serviceWaits[item.id] != nil { return L("等待就绪…") }
         if pageRequests[item.id] != nil { return L("正在准备…") }
         if shouldReview(item,intent:intent) { return item.reviewTitle }
         if intent == .diagnose || item.isService || busy(item) { return intent.label }

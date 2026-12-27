@@ -43,7 +43,7 @@ public struct ManagedRunner: ExecutionBackend {
     public func start(_ item: Tool, action: Action, finished: @escaping @Sendable (Completion) -> Void) throws -> Process {
         try start(item, action:action, input:nil, finished:finished)
     }
-    public func start(_ item:Tool, action:Action,input:String?,finished:@escaping @Sendable (Completion)->Void) throws -> Process {
+    public func start(_ item:Tool, action:Action,input:String?,result:ResultChannel? = nil,finished:@escaping @Sendable (Completion)->Void) throws -> Process {
         let scripts = try Script.verified(item)
         guard let script = scripts.first(where: { $0.path == (action == .start ? item.path : item.stopPath) }) else {
             throw Issue("未配置停止脚本。")
@@ -55,6 +55,9 @@ public struct ManagedRunner: ExecutionBackend {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
         env["PWD"] = url.deletingLastPathComponent().path
+        env["TINYMAND_RESULT_FILE"] = nil
+        env["TINYMAND_RESULT_DIR"] = nil
+        if let result { env.merge(result.variables) { _,new in new } }
         process.environment = env
         if item.mode == .form {
             guard action == .start, let prompt = item.inputPrompt(scripts), let input else {
@@ -85,18 +88,25 @@ public struct ManagedRunner: ExecutionBackend {
             var p = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
             var afterExit = 0
             while true {
-                let ready = poll(&p, 1, 120)
+                // A child can write and exit between a poll timeout and isRunning.
+                // Only end on a timeout observed after the child was already known to have exited.
+                let ready = poll(&p, 1, afterExit == 0 ? 120 : 0)
+                if ready < 0 {
+                    if errno == EINTR { continue }
+                    break
+                }
+                if ready == 0 && afterExit > 0 { break }
                 if ready > 0 {
                     let n = Darwin.read(fd, &buffer, buffer.count)
+                    if n < 0 && errno == EINTR { continue }
                     if n <= 0 { break }
                     output.append(contentsOf: buffer.prefix(n))
                     if output.count > 32768 { output.removeFirst(output.count - 32768) }
                 }
                 if !process.isRunning {
                     afterExit += 1
-                    if ready <= 0 || afterExit > 32 { break }
+                    if afterExit > 32 { break }
                 }
-                if ready < 0 && errno != EINTR { break }
             }
             try? reader.close()
             process.waitUntilExit()
@@ -110,7 +120,7 @@ public struct ManagedRunner: ExecutionBackend {
 public enum TerminalBridge {
     static func quote(_ value: String) -> String { "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'" }
     /// Terminal opens a private, self-cleaning launcher, never a string typed into a user's shell.
-    public static func launcher(for item: Tool, action: Action, receipt: URL? = nil) throws -> URL {
+    public static func launcher(for item: Tool, action: Action, receipt: URL? = nil, result:ResultChannel? = nil) throws -> URL {
         guard item.mode != .form else { throw Issue("需要先填写名称。") }
         let files = try Script.verified(item)
         guard let script = files.first(where: { $0.path == (action == .start ? item.path : item.stopPath) }) else {
@@ -130,12 +140,15 @@ public enum TerminalBridge {
             }
             """
         } ?? ""
+        let variables = result?.variables.sorted { $0.key < $1.key }.map { "export " + $0.key + "=" + quote($0.value) }.joined(separator:"\n") ?? ""
         let contents = """
         #!/bin/zsh -f
         /bin/rm -f -- "$0"
         /bin/rmdir -- \(quote(directory.path))
         \(tracking)
         cd -- \(quote(URL(fileURLWithPath: script.path).deletingLastPathComponent().path)) || exit 1
+        unset TINYMAND_RESULT_FILE TINYMAND_RESULT_DIR
+        \(variables)
         target=\(quote(script.path))
         actual=$(/usr/bin/shasum -a 256 < "$target") || exit 1
         [[ ! -L "$target" && "${actual%% *}" == "\(script.digest)" ]] || { print '小令 · 脚本已变更，请重新审核。'; exit 1; }
