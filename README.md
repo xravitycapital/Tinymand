@@ -1,20 +1,31 @@
 # 小令 Tinymand
 
-**小令，Mac 菜单栏遥控器。**
+把 AI 写的脚本、应用和本地服务放到 Mac 菜单栏或 Windows 系统托盘，下次点一下就能用。
 
-**Tinymand. Tiny commands, one tap.**
+**Tinymand. Tiny commands, one tap.** Run your scripts, apps and local services from the Mac menu bar or Windows system tray.
 
-## [↓ 免费下载 Apple 芯片版 · Download for Apple silicon](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.0/Tinymand-1.2.0-arm64.dmg)
+## 免费下载 · Downloads
 
-**1.2.0**　·　macOS 15+　·　DMG 4.3 MB　·　Developer ID 签名，已通过 Apple 公证
+| 平台 · Platform | 下载 · Download | 安装与校验 · Setup |
+| --- | --- | --- |
+| **Mac 1.2.0**<br>Apple 芯片 · Apple silicon · macOS 15+ | **[↓ Mac DMG · 4.3 MB](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.0/Tinymand-1.2.0-arm64.dmg)** | 已签名并通过 Apple 公证 · Signed and notarized<br>[安装指南 · Install](Docs/Install.md) · [Intel Mac](#build) |
+| **Windows 0.1.0**<br>Windows 11 x64 · 简体中文界面 | **[↓ Windows ZIP · 76.4 MB](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/download/v0.1.0/Tinymand-0.1.0-Windows-x64.zip)** | 便携版，未签名 · Portable, unsigned · Chinese UI<br>[安装指南 · Install](https://xravity.xyz/tinymand/#windows) · [SHA-256](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.1.0) |
 
-打开 DMG，把小令拖入「应用程序」。从那里启动，点菜单栏的星芒，选择一个文件夹或文件。升级前请先退出旧版。
+**Mac** — 升级前退出旧版。打开 DMG，将小令拖入「应用程序」，从那里启动，再点菜单栏星芒。<br>
+Quit older versions first. Drag Tinymand to Applications, launch it there and click the menu bar star.
 
-Open the notarized DMG, drag Tinymand to Applications and launch it from there. Click the star in the menu bar to choose your first file or folder. Quit older versions before upgrading.
+**Windows** — 核对 SHA-256 后全部解压，保留所有文件，运行 `Tinymand.exe`。点击托盘星芒或按 **Ctrl + Alt + T**。无需另装 .NET。若系统拦截，请保留安全设置。<br>
+Verify the checksum, extract the entire ZIP and run `Tinymand.exe`. Click the tray star or press **Ctrl + Alt + T**. The .NET runtime is included. Keep Windows protections enabled if blocked.
 
-[安装与校验 / Installation](Docs/Install.md) · [官网演示 / Try the demo](https://xravity.xyz/tinymand/) · [使用手册](Docs/Guide-zh.md) · [Intel Mac / Build from source](#build) · [反馈 / Feedback](https://github.com/xravitycapital/Tinymand/issues/new/choose)
+[官网演示 · Demo](https://xravity.xyz/tinymand/) · [Mac 反馈 · Mac issues](https://github.com/xravitycapital/Tinymand/issues/new/choose) · [Windows 反馈 · Windows issues](https://github.com/xravitycapital/Tinymand-Windows-Releases/issues)
 
-Free to use. No account or subscription. [MIT source](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0) · [Privacy](Docs/Privacy.md)
+本仓库维护 Mac 版源码，采用 [MIT 许可](LICENSE)。Windows 版由[独立仓库](https://github.com/xravitycapital/Tinymand-Windows-Releases)发布。<br>
+This repository contains the MIT-licensed Mac source. Windows releases are maintained separately.
+
+## Mac 版 · Tinymand for Mac
+
+小令，Mac 菜单栏遥控器。无需账号或订阅。<br>
+No account or subscription required. [中文使用手册](Docs/Guide-zh.md) · [Mac 1.2.0 release](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0) · [Privacy](Docs/Privacy.md)
 
 <table>
 <tr><td width="50%"><img src="Docs/Preview/PadReady-en.png" alt="Open a ready service or stop it separately"></td>
@@ -23,7 +34,7 @@ Free to use. No account or subscription. [MIT source](https://github.com/xravity
 
 Screenshots use simulated tools. No account, cloud database or AI API key is needed.
 
-## New in 1.2
+### New in 1.2
 
 - [Choose one project](Docs/Preview/Onboarding-en.png), search local drives once, add a single file or skip. Existing libraries keep their settings.
 - Review [suggestions from Codex or Claude](Docs/Preview/AssistantSetup-en.png) for a local page, health check, output and workspace. See recognized changes since your previous approval. No script snapshots are stored for comparison.
@@ -90,4 +101,4 @@ Local scripts run with your account's permissions. Review source and dependencie
 
 ## License
 
-[MIT](LICENSE) · Copyright © 2026 Xravity LLC.
+Mac source · [MIT](LICENSE) · Copyright © 2026 Xravity LLC.
