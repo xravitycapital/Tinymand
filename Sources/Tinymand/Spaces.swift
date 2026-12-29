@@ -91,7 +91,7 @@ struct WorkspaceActions: View {
             HStack(spacing:compact ? 5 : 9) {
                 Image(systemName:icon).font(.system(size:compact ? 12 : 13,weight:.medium))
                     .frame(width:compact ? 14 : 19).foregroundStyle(Color.sea)
-                Text(title).lineLimit(1).minimumScaleFactor(0.86)
+                Text(title).lineLimit(2).minimumScaleFactor(0.76).multilineTextAlignment(.center)
             }.font(.system(size:compact ? 12 : 13,weight:.medium))
                 .frame(maxWidth:.infinity,alignment:compact ? .center : .leading)
                 .padding(.horizontal,compact ? 2 : 10).frame(height:compact ? 32 : 30)

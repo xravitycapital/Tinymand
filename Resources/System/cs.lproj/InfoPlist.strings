@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "Tinymand potřebuje přístup ke skriptům, které si vyberete na své ploše.";
+"Tinymand Kit" = "Tinymand Kit";
+"CFBundleDisplayName" = "Tinymand";
+"NSDocumentsFolderUsageDescription" = "Tinymand potřebuje přečíst skripty a složky projektu, které vyberete.";
+"NSDownloadsFolderUsageDescription" = "Tinymand potřebuje přístup ke skriptům, které vyberete ve stažení.";
+"CFBundleName" = "Tinymand";

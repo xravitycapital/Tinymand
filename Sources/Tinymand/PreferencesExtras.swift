@@ -34,7 +34,7 @@ struct ReleaseCheck:View {
     @State private var busy = false
     @State private var message = ""
     @State private var newer:ReleaseVersion?
-    private let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.2.0"
+    private let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.2.1"
     var body:some View {
         Section {
             HStack {

@@ -73,6 +73,8 @@ enum FilterType: String, CaseIterable { case all = "全部", command = "脚本",
 @MainActor
 final class Store: ObservableObject {
     @Published var data = Catalog()
+    @Published var language = LocaleSettings.preference
+    var languageChanged: (() -> Void)?
     @Published var loadingKit = false
     @Published var discovery: DiscoveryStatus?
     var sweepTask: Task<Void,Never>?

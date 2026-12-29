@@ -1,12 +1,12 @@
-# 小令 Tinymand · 1.2.0
+# 小令 Tinymand · 1.2.1
 
 小令，Mac 菜单栏遥控器。
 
 Tinymand. Tiny commands, one tap.
 
-构建 120 · MIT · [Apple 芯片版 DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.0/Tinymand-1.2.0-arm64.dmg) · [安装说明](Install.md) · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.0)
+构建 121 · MIT · [Apple 芯片版 DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.1/Tinymand-1.2.1-arm64.dmg) · [安装说明](Install.md) · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.1)
 
-本次从公开版 1.0.2 直接升级，包含之前预览的网页启动、脚本修复与结果入口。Apple 芯片版已使用 Developer ID 签名并通过 Apple 公证。支持 macOS 15 及以上。本次开放二进制下载沿用构建 120，原来的源码包和标签保持不变。
+本次 1.2.1 新增系统语言匹配和手动选择，共 34 种界面语言。部分译文由机器辅助生成，欢迎[反馈翻译问题](https://github.com/xravitycapital/Tinymand/issues/new/choose)。[语言列表](Languages.md)。Apple 芯片版已使用 Developer ID 签名并通过 Apple 公证。支持 macOS 15 及以上。原有版本和下载保留。
 
 - 第一次使用可选择一个项目文件夹、只查找一次、直接选文件或跳过。老用户沿用原设置。
 - Codex 和 Claude 可登记本机网页、健康检查、输出位置及建议空间。用户先预览确认。再次确认时列出可识别的变化。
@@ -14,7 +14,7 @@ Tinymand. Tiny commands, one tap.
 - 管理中心支持手动备份、预览恢复和批量修复移位脚本。恢复配置不带信任或脚本。
 - 支持日期文件名、长任务通知和手动检查更新。顺序工作流可启动服务、核验归属并等待就绪。
 
-The 1.2.0 source release follows 1.0.2. It includes one-tap local pages, scoped onboarding, assistant registration, change summaries, recent tools, cross-page ordering, manual backups, project repair, variable outputs, optional completion notices, service-aware workflows and manual update checks. A free, Apple-notarized disk image is available for Apple silicon on macOS 15 and later. Intel users can build the MIT-licensed source locally.
+Version 1.2.1 adds 34 interface options, system matching and manual language selection. Additional translations are machine-assisted. It includes one-tap local pages, scoped onboarding, assistant registration, change summaries, recent tools, cross-page ordering, manual backups, project repair, variable outputs, optional completion notices, service-aware workflows and manual update checks. A free, Apple-notarized disk image is available for Apple silicon on macOS 15 and later. Intel users can build the MIT-licensed source locally.
 
 ## 安装与升级核对
 

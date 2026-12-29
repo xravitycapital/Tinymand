@@ -858,6 +858,7 @@
   "资料库已变化，请重新预览。": "Your library changed. Preview it again.",
   "资料库版本过新，请升级应用。": "Unsupported catalog. Update Tinymand.",
   "资料库读取失败": "Library unavailable",
+  "跟随系统": "System default",
   "路径": "Paths",
   "路径冲突": "Path conflict",
   "路径已被使用": "Path already used",

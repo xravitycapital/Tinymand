@@ -1,12 +1,16 @@
 # 小令 Tinymand · 使用手册
 
-[免费下载 Apple 芯片版](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.0/Tinymand-1.2.0-arm64.dmg) · [安装说明](Install.md) · [Intel Mac 源码构建](../README.md#build) · [工作空间和工具包](Toolkits.md) · [隐私说明](Privacy.md)
+[免费下载 Apple 芯片版](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.1/Tinymand-1.2.1-arm64.dmg) · [安装说明](Install.md) · [Intel Mac 源码构建](../README.md#build) · [工作空间和工具包](Toolkits.md) · [隐私说明](Privacy.md)
 
 小令，Mac 菜单栏遥控器。
 
 Tinymand. Tiny commands, one tap.
 
 从旧版升级时，先在菜单栏退出旧应用，再打开 **Tinymand.app**。两版共用同一份资料库，请勿同时启动。旧工具、确认状态和常用按键会保留，早期工具包仍然能打开。新导出的文件使用 .tinymandkit 后缀。
+
+## 切换语言
+
+Mac 1.2.1 和 Windows 0.1.1 提供 [34 种界面语言](Languages.md)。首次启动时可在引导页选择。Mac 点菜单栏星芒，在「⋯ → 设置 → 界面语言」中选择。Windows 右键点托盘星芒，选择 Language。选择「跟随系统」即可恢复自动匹配。无需重建工具、重新扫描或重新确认。小组件、快捷指令和系统权限对话框按系统语言显示。
 
 ## 1.2 第一次用
 

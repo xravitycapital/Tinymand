@@ -44,7 +44,7 @@ struct ActionStyle: ButtonStyle {
     var height: CGFloat = 34
     @Environment(\.isEnabled) var enabled
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.system(size:13,weight:.medium)).padding(.horizontal,13)
+        configuration.label.font(.system(size:13,weight:.medium)).lineLimit(2).minimumScaleFactor(0.73).multilineTextAlignment(.center).padding(.horizontal,LocaleSettings.compact ? 13 : 9)
             .frame(height:height).foregroundStyle(primary ? Color.canvas : .ink)
             .background(primary ? Color.ink : .hoverFill,in:RoundedRectangle(cornerRadius:8,style:.continuous))
             .opacity(!enabled ? 0.42 : configuration.isPressed ? 0.75 : 1)

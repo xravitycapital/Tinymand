@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "Tinymand har brug for adgang til scripts du vælger på dit skrivebord.";
+"Tinymand Kit" = "Tinymand Kit";
+"CFBundleDisplayName" = "Tinymand";
+"NSDocumentsFolderUsageDescription" = "Tinymand har brug for at læse de scripts og projekt mapper, du vælger.";
+"NSDownloadsFolderUsageDescription" = "Tinymand har brug for adgang til scripts, du vælger i Downloads.";
+"CFBundleName" = "Tinymand";

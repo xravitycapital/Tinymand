@@ -45,6 +45,10 @@ import Carbon.HIToolbox
         store.badge = { pad.mark($0) }
         pad.mark(!store.data.arrived.isEmpty)
         Self.shared = self
+        store.languageChanged = { [weak pad, weak windows] in
+            pad?.panel.title = L("小令")
+            windows?.localizeTitles()
+        }
         store.openSettings = { pad.close(); windows.settings() }
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(self,selector:#selector(switched),name:NSWorkspace.didActivateApplicationNotification,object:nil)

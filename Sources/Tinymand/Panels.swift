@@ -193,7 +193,6 @@ struct EditTool: View {
     }
 }
 struct Preferences: View {
-    @AppStorage("uiLanguage") var language = "zh-Hans"
     @AppStorage(SystemSurface.spotlightKey) var spotlight = true
     @EnvironmentObject var store: Store
     @State private var login = SMAppService.mainApp.status == .enabled
@@ -206,13 +205,7 @@ struct Preferences: View {
                 }
                 Toggle(isOn:$spotlight) { Text(L("在聚焦搜索里找到工具")); Text(L("只登记名称和说明，不含路径")) }
                     .onChange(of:spotlight) { _,_ in store.surface.publish(store) }
-                Picker(selection:$language) {
-                    Text("简体中文").tag("zh-Hans")
-                    Text("English").tag("en")
-                } label: {
-                    Text(L("界面语言"))
-                    if language != LocaleSettings.code { Text(L("重启后生效")) }
-                }
+                LanguagePicker()
             }
             Section {
                 Toggle(isOn:$store.data.monitor) { Text(L("有新工具时提醒我")); Text(L("助手做好新的 .command 后，菜单栏图标会出现小点")) }

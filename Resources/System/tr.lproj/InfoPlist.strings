@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "Tinymand, Masaüstünüzde seçtiğiniz senaryolara erişime ihtiyaç duyar.";
+"Tinymand Kit" = "Tinymand Kit";
+"CFBundleDisplayName" = "Tinymand";
+"NSDocumentsFolderUsageDescription" = "Tinymand, seçtiğiniz senaryoları ve proje klasörlerini okumak gerekir.";
+"NSDownloadsFolderUsageDescription" = "Tinymand, Downloads'te seçtiğiniz senaryolara erişime ihtiyaç duyar.";
+"CFBundleName" = "Tinymand";

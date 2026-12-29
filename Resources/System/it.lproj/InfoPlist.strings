@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "Tinymand ha bisogno di accedere agli script che si seleziona sul desktop.";
+"Tinymand Kit" = "Kit Tinymand";
+"CFBundleDisplayName" = "Tinymand";
+"NSDocumentsFolderUsageDescription" = "Tinymand ha bisogno di leggere gli script e le cartelle di progetto che si selezionano.";
+"NSDownloadsFolderUsageDescription" = "Tinymand ha bisogno di accesso agli script che si seleziona in Download.";
+"CFBundleName" = "Tinymand";

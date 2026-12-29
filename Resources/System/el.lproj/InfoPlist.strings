@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "Το Tinymand χρειάζεται πρόσβαση σε σενάρια που επιλέγετε στην Επιφάνεια εργασίας σας.";
+"Tinymand Kit" = "Tinymand Κιτ";
+"CFBundleDisplayName" = "Tinymand";
+"NSDocumentsFolderUsageDescription" = "Το Tinymand πρέπει να διαβάσει τα σενάρια και τους φακέλους έργων που επιλέγετε.";
+"NSDownloadsFolderUsageDescription" = "Το Tinymand χρειάζεται πρόσβαση σε σενάρια που επιλέγετε σε λήψεις.";
+"CFBundleName" = "Tinymand";

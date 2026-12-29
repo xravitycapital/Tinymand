@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "Tinymand tarvitsee pääsyn työpöydälläsi valitsemiisi skripteihin.";
+"Tinymand Kit" = "Tinymand Kit";
+"CFBundleDisplayName" = "Tinymand";
+"NSDocumentsFolderUsageDescription" = "Tinymand:n on luettava valitsemasi komentosarjat ja projektikansiot.";
+"NSDownloadsFolderUsageDescription" = "Tinymand tarvitsee pääsyn latauksissa valitsemiisi skripteihin.";
+"CFBundleName" = "Tinymand";

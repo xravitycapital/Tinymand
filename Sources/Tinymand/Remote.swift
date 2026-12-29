@@ -34,7 +34,7 @@ struct SignalField: View {
 }
 /// The pad under the menu-bar icon: search on top, six keys, and whatever is running.
 struct Remote: View {
-    static let width: CGFloat = 360
+    static var width: CGFloat { LocaleSettings.compact || LocaleSettings.code == "en" ? 360 : 412 }
     @EnvironmentObject var store: Store
     @State var query = ""
     @State var browsing = false
@@ -165,6 +165,7 @@ struct Remote: View {
                     Button(L("刷新运行状态")) { store.refreshStatus() }
                     Divider()
                     Button(L("运行历史")) { store.from(.pad) { store.present(.history) } }
+                    LanguagePicker()
                     Button(L("设置…")) { store.openSettings?() }
                     Divider()
                     Button(L("退出小令")) { NSApp.terminate(nil) }
@@ -365,7 +366,7 @@ struct FootButton: View {
         Button(action:tap) {
             HStack(spacing:5) {
                 if let icon { Image(systemName:icon).font(.system(size:10,weight:.semibold)) }
-                Text(title).lineLimit(1)
+                Text(title).lineLimit(1).minimumScaleFactor(0.72)
             }.font(.system(size:12.5)).padding(.horizontal,8).frame(height:28)
                 .background(hover ? Color.white.opacity(0.09) : .clear,in:RoundedRectangle(cornerRadius:7)).contentShape(Rectangle())
         }.buttonStyle(.plain).foregroundStyle(hover ? Color.ink : .muted).onHover { hover = $0 }
@@ -379,7 +380,7 @@ struct PadRow: View {
     var chosen: Bool
     let mark: () -> Void
     @State private var hover = false
-    private var width: CGFloat { store.offersBoth(item) ? 116 : LocaleSettings.code == "en" ? 104 : 80 }
+    private var width: CGFloat { store.offersBoth(item) ? 116 : LocaleSettings.compact ? 80 : 116 }
     private var tone: Double { chosen ? 0.09 : hover ? 0.05 : 0 }
     var body: some View {
         content.padding(.horizontal,8).frame(height:Self.height)

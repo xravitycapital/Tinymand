@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "小令需要讀取你選擇的桌面指令碼。";
+"Tinymand Kit" = "小令工具包";
+"CFBundleDisplayName" = "小令";
+"NSDocumentsFolderUsageDescription" = "小令需要讀取你登記的指令碼及選擇的專案目錄。";
+"NSDownloadsFolderUsageDescription" = "小令需要讀取你選擇的下載目錄中的指令碼。";
+"CFBundleName" = "小令";

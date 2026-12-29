@@ -44,8 +44,8 @@ struct Onboarding:View {
     @EnvironmentObject var store:Store
     var body:some View {
         VStack(alignment:.leading,spacing:14) {
-            Wordmark()
-            Text(L("把第一个工具放上遥控器")).font(.title3.bold())
+            HStack { Wordmark(); Spacer(); LanguagePicker(compact:true).labelsHidden() }
+            Text(L("把第一个工具放上遥控器")).font(.title3.bold()).fixedSize(horizontal:false,vertical:true)
             Text(L("找到后先核对文件，确认不会运行它。")).foregroundStyle(Color.muted)
             Button {
                 let picker = NSOpenPanel()

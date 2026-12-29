@@ -182,10 +182,10 @@ final class PadPanel: NSPanel {
     }
 }
 private struct PadRoot: View {
-    let store: Store
+    @ObservedObject var store: Store
     let fit: (CGSize) -> Void
     var body: some View {
-        Remote().environmentObject(store)
+        LanguageRoot(store:store,content:Remote())
             .fixedSize(horizontal:false,vertical:true)
             .onGeometryChange(for:CGSize.self,of:\.size) { fit($0) }
             .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.top)
@@ -204,6 +204,10 @@ private struct PadRoot: View {
     /// Coming back to a window that was covered shows the current state, not the last one.
     func windowDidChangeOcclusionState(_ notification: Notification) { if isShowing { store.look() } }
     func windowDidBecomeKey(_ notification: Notification) { if isShowing { store.look() } }
+    func localizeTitles() {
+        open["settings"]?.title = L("设置")
+        open["library"]?.title = L("小令 · 管理中心")
+    }
     func library() {
         show("library",L("小令 · 管理中心"),CGSize(width:1130,height:730),[.resizable,.miniaturizable,.fullSizeContentView]) {
             Home().frame(minWidth:975,minHeight:630).preferredColorScheme(.dark)
@@ -222,7 +226,7 @@ private struct PadRoot: View {
             window.titlebarAppearsTransparent = true
             if style.contains(.fullSizeContentView) { window.titleVisibility = .hidden }
             window.backgroundColor = NSColor(Color.canvas)
-            let view = NSHostingView(rootView:content().environmentObject(store))
+            let view = NSHostingView(rootView:LanguageRoot(store:store,content:content()))
             view.sizingOptions = style.contains(.resizable) ? [.minSize] : []
             window.contentView = view
             window.setContentSize(size)

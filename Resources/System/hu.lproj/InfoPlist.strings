@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "A Tinymand-esnek hozzá kell férnie az Ön által az Asztalon kiválasztott forgatókönyvekhez.";
+"Tinymand Kit" = "Tinymand Kit";
+"CFBundleDisplayName" = "Tinymand";
+"NSDocumentsFolderUsageDescription" = "A Tinymand-esnek el kell olvasnia a kiválasztott szkripteket és projektmappákat.";
+"NSDownloadsFolderUsageDescription" = "A Tinymand-esnek hozzáférést kell kapnia a letölthető szkriptekhez.";
+"CFBundleName" = "Tinymand";

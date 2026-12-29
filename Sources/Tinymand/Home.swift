@@ -302,7 +302,7 @@ struct ToolRow: View {
                 Button(item.isArchived ? L("恢复显示") : L("收起")) { store.shelve(item) }.buttonStyle(ActionStyle(primary:false,height:27))
                     .disabled(!item.isArchived && (store.active(item) || store.data.referenced(item)))
             } else {
-                LiveAction(item:item,compact:true).frame(width:store.offersBoth(item) ? 112 : LocaleSettings.code == "en" ? 98 : 76,height:27).clipShape(RoundedRectangle(cornerRadius:7))
+                LiveAction(item:item,compact:true).frame(width:store.offersBoth(item) ? 112 : LocaleSettings.compact ? 76 : 108,height:27).clipShape(RoundedRectangle(cornerRadius:7))
             }
         }.padding(.horizontal,12).frame(height:store.showsUsage && store.suggestion(item) != nil ? 74 : 50)
             .background(Color.white.opacity(chosen ? 0.08 : hover ? 0.035 : 0),in:RoundedRectangle(cornerRadius:10))

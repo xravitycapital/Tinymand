@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "Tinymand cần truy cập vào các tập lệnh bạn chọn trên màn hình nền.";
+"Tinymand Kit" = "Tinymand Kit";
+"CFBundleDisplayName" = "Tinymand";
+"NSDocumentsFolderUsageDescription" = "Tinymand cần đọc kịch bản và thư mục dự án mà bạn chọn.";
+"NSDownloadsFolderUsageDescription" = "Tinymand cần truy cập vào các tập lệnh bạn chọn trong việc tải về.";
+"CFBundleName" = "Tinymand";

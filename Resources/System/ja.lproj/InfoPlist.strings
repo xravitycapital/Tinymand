@@ -1,0 +1,6 @@
+"NSDesktopFolderUsageDescription" = "Tinymand デスクトップで選択したスクリプトへのアクセスが必要です。";
+"Tinymand Kit" = "Tinymand キット";
+"CFBundleDisplayName" = "Tinymand";
+"NSDocumentsFolderUsageDescription" = "Tinymand は、選択したスクリプトとプロジェクトフォルダを読み込む必要があります。";
+"NSDownloadsFolderUsageDescription" = "Tinymand ダウンロードで選択したスクリプトへのアクセスが必要です。";
+"CFBundleName" = "Tinymand";
