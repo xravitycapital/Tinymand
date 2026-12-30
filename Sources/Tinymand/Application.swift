@@ -31,12 +31,15 @@ import Carbon.HIToolbox
     }
 }
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
-    let store = Store()
+    let store = AppInstance.openStore()
     private var pad: Pad?
     private var windows: Windows?
     func applicationDidFinishLaunching(_ notification: Notification) {
         let pad = Pad(store), windows = Windows(store)
         self.pad = pad; self.windows = windows
+        if UserDefaults.standard.bool(forKey:"keepInDock") { NSApp.setActivationPolicy(.regular) }
+        store.repairIcon = { pad.repair() }
+        DistributedNotificationCenter.default().addObserver(self,selector:#selector(showExisting(_:)),name:AppInstance.reopen,object:nil)
         store.openRemote = { pad.open() }
         store.closeRemote = { pad.close() }
         store.toggleRemote = { pad.toggle() }
@@ -97,6 +100,12 @@ import Carbon.HIToolbox
         guard let id = SystemSurface.tool(in:activity) else { return false }
         follow(.tool(id)); return true
     }
+    @objc private func showExisting(_ note:Notification) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if store.sheet != nil && store.host == .library { store.show() } else { pad?.open() }
+        }
+    }
     func applicationWillTerminate(_ notification: Notification) { store.rememberPosition() }
     @objc private func switched(_ note: Notification) {
         if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication, app == .current { return }
@@ -110,7 +119,9 @@ import Carbon.HIToolbox
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { pad?.open() }
+        if !flag {
+            if UserDefaults.standard.bool(forKey:"keepInDock") { store.show() } else { pad?.open() }
+        }
         return true
     }
 }
@@ -143,6 +154,7 @@ struct MenuCommands: Commands {
             Button(L("遥控器")) { store.openRemote?() }.keyboardShortcut("1")
             Button(L("管理中心")) { store.show() }.keyboardShortcut("2")
             Button(L("搜索")) { store.show(search:true) }.keyboardShortcut("f")
+            Button(L("发现 AI 工具")) { store.findProjects() }.disabled(store.sweepTask != nil || store.working)
             Button(L("自动查找工具")) { store.show(); store.startSweep() }.disabled(store.sweepTask != nil || store.working)
             Button(L("刷新运行状态")) { store.refreshStatus() }.keyboardShortcut("r")
             Button(L("再查一遍指定文件夹")) { store.scan() }.keyboardShortcut("r",modifiers:[.command,.shift])

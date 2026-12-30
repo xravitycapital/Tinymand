@@ -24,14 +24,17 @@ public struct Trace: Sendable {
     public var past: Background
     public var score: Int
     static func judge(_ subject: Subject, writes path: String?, adds: Bool, command: String?, at date: Date?) -> (Background.Evidence,Int)? {
-        if let path, same(path,subject.path) {
-            if adds || subject.near(date) { return (.created,subject.near(date) ? 100 : 90) }
-            return (.changed,60)
+        if let path, same(path,subject.path) { return adds ? (.created,subject.near(date) ? 105 : 94) : (.changed,68) }
+        // A command mentioning a name is not evidence of a write. Structured
+        // relative paths are resolved against the recorded working directory.
+        if let command, subject.near(date),
+           command.range(of:#"(?:^|\s)>{1,2}\s*["']?"# + NSRegularExpression.escapedPattern(for:subject.path) + #"(?=$|[\s"';|])"#,options:.regularExpression) != nil {
+            return (.changed,62)
         }
-        if let command, command.contains(subject.name), subject.near(date) { return (.created,80) }
-        guard subject.contemporary(date) else { return nil }
-        if let path, URL(fileURLWithPath:path).lastPathComponent == subject.name { return (.mentioned,50) }
-        if let command, command.contains(subject.name) { return (.mentioned,30) }
+        if let command, subject.contemporary(date),
+           command.range(of:#"(?<![^\s"'>=])"# + NSRegularExpression.escapedPattern(for:subject.path) + #"(?=$|[\s"';|])"#, options:.regularExpression) != nil {
+            return (.mentioned,30)
+        }
         return nil
     }
     private static func same(_ a: String, _ b: String) -> Bool {
@@ -47,11 +50,16 @@ public protocol ChatRecords: Sendable {
 /// Looks files up in every supported record. Read-only, local, and it never runs or uploads anything.
 public struct Tracer: Sendable {
     public var records: [any ChatRecords]
-    public init(home: URL = FileManager.default.homeDirectoryForCurrentUser) {
-        records = [CodexRecords(home:home),ClaudeRecords(home:home),CursorRecords(home:home),OpenCodeRecords(home:home)]
+    public init(home: URL = FileManager.default.homeDirectoryForCurrentUser, environment:[String:String] = [:]) {
+        let locations = AssistantProjects(home:home,environment:environment)
+        records = [CodexRecords(root:locations.codex),ClaudeRecords(roots:locations),CursorRecords(home:home),
+                   OpenCodeRecords(base:locations.openCode),LocalSessions(roots:locations)]
     }
     public init(records: [any ChatRecords]) { self.records = records }
-    public var available: [String] { records.filter(\.isPresent).map(\.name) }
+    public var available: [String] { records.filter {
+        if let sessions = $0 as? LocalSessions { return AssistantProjects.directory(sessions.roots.deepSeek.appendingPathComponent("sessions").path) }
+        return $0.isPresent
+    }.map(\.name) }
     /// Every subject gets an answer, including “not found”. An interrupted search returns only what it has.
     public func search(_ subjects: [Subject]) -> [String:Background] {
         // The sources run on their own threads, where the task's cancelled state is not visible.
@@ -78,11 +86,16 @@ public struct Tracer: Sendable {
             }
             if let link = subject.link {
                 // The user's choice wins. Records only fill in the details of that same conversation.
-                var past = ranked.first { $0.past.thread.caseInsensitiveCompare(link.thread) == .orderedSame }?.past ?? Background(source:link.client.rawValue,thread:link.thread,evidence:.linked)
+                var past = ranked.first { !link.thread.isEmpty && $0.past.source == link.client.rawValue && $0.past.thread.caseInsensitiveCompare(link.thread) == .orderedSame }?.past ?? Background(source:link.client.rawValue,thread:link.thread,evidence:.linked)
                 if !link.title.isEmpty { past.title = link.title }
                 past.source = link.client.rawValue
                 if past.found && complete { result[subject.path] = past }
-            } else if let best = ranked.first { result[subject.path] = best.past }
+            } else if let best = ranked.first {
+                var past = best.past
+                if Excerpt.containsSensitive(past.title) { past.title = "" }
+                else { past.title = Excerpt.clean(past.title,limit:100) ?? "" }
+                result[subject.path] = past
+            }
             else if complete { result[subject.path] = Background(evidence:.none) }
         }
         return result
@@ -96,17 +109,17 @@ final class ReadOnlyDatabase {
     private var handle: OpaquePointer?
     init?(_ url: URL) {
         let path = url.path
-        guard FileManager.default.isReadableFile(atPath:path) else { return nil }
-        // A database with a live journal needs normal read-only access. Without one that open fails, so mark it immutable.
-        let live = ((try? FileManager.default.attributesOfItem(atPath:path + "-wal"))?[.size] as? NSNumber)?.intValue ?? 0 > 0
-        for option in live ? ["mode=ro","immutable=1"] : ["immutable=1"] {
-            if sqlite3_open_v2(url.absoluteString + "?" + option,&handle,SQLITE_OPEN_READONLY | SQLITE_OPEN_URI,nil) == SQLITE_OK,
-               sqlite3_exec(handle,"select 1 from sqlite_master limit 1",nil,nil,nil) == SQLITE_OK {
-                sqlite3_busy_timeout(handle,400); return
-            }
-            sqlite3_close(handle); handle = nil
+        var info = stat()
+        guard lstat(path,&info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_uid == getuid(),
+              info.st_flags & UInt32(SF_DATALESS) == 0, AssistantProjects.directory(url.deletingLastPathComponent().path) else { return nil }
+        // No shared-memory sidecars, even if the producer is using WAL.
+        guard sqlite3_open_v2(url.absoluteString+"?mode=ro&immutable=1",&handle,SQLITE_OPEN_READONLY | SQLITE_OPEN_URI,nil) == SQLITE_OK,
+              sqlite3_exec(handle,"PRAGMA trusted_schema=OFF",nil,nil,nil) == SQLITE_OK,
+              sqlite3_exec(handle,"select 1 from sqlite_master limit 1",nil,nil,nil) == SQLITE_OK else {
+            sqlite3_close(handle); handle = nil; return nil
         }
-        return nil
+        sqlite3_limit(handle,SQLITE_LIMIT_LENGTH,2 * 1024 * 1024)
+        sqlite3_busy_timeout(handle,400)
     }
     deinit { sqlite3_close(handle) }
     /// Returns nil when the layout is not the expected one, so an unknown version is skipped instead of misread.
@@ -119,8 +132,10 @@ final class ReadOnlyDatabase {
             if let number = value as? Int64 { sqlite3_bind_int64(statement,Int32(i+1),number) }
             else { sqlite3_bind_text(statement,Int32(i+1),String(describing:value),-1,copy) }
         }
-        var result = [[String]]()
+        var result = [[String]](), left = 24 * LocalHistory.mib
         while sqlite3_step(statement) == SQLITE_ROW {
+            for column in 0..<sqlite3_column_count(statement) { left -= Int(sqlite3_column_bytes(statement,column)) }
+            if left < 0 { break }
             result.append((0..<sqlite3_column_count(statement)).map { sqlite3_column_text(statement,$0).map { String(cString:$0) } ?? "" })
         }
         return result
@@ -142,7 +157,7 @@ private func plain(_ content: Any?) -> String {
 }
 private func date(ms: String) -> Date? { Double(ms).flatMap { $0 > 0 ? Date(timeIntervalSince1970:$0/1000) : nil } }
 
-private extension Data {
+extension Data {
     func holds(_ needle: Data) -> Bool {
         withUnsafeBytes { a in needle.withUnsafeBytes { b in
             guard let p = a.baseAddress, let q = b.baseAddress else { return false }
@@ -164,6 +179,7 @@ public struct CodexRecords: ChatRecords {
     public let name = "Codex"
     let folder: URL
     public init(home: URL) { folder = home.appendingPathComponent(".codex") }
+    init(root:URL) { folder = root }
     public var isPresent: Bool { ReadOnlyDatabase.latest("state",in:folder) != nil }
     private struct Thread { var id, title, cwd, parent, first: String }
 
@@ -214,19 +230,7 @@ public struct CodexRecords: ChatRecords {
                 result[subject.path,default:[]].append(Trace(past:past,score:hit.score - (item.parent.isEmpty ? 0 : 1)))
             }
         }
-        for subject in subjects where !stop() {
-            let slack = Int64(Subject.slack), born = Int64(subject.born.timeIntervalSince1970)
-            if result[subject.path] == nil {
-                // Without details, a conversation working in that very folder is still a useful lead, if there is only one.
-                let home = folder.deletingLastPathComponent().path
-                let local = threads("created_at<=?1 and updated_at>=?2",[born+slack,born-slack]).filter {
-                    $0.parent.isEmpty && $0.cwd != home && $0.cwd.count > 1 && subject.path.hasPrefix($0.cwd + "/")
-                }
-                if local.count == 1, let item = local.first {
-                    result[subject.path] = [Trace(past:Background(source:name,thread:item.id,title:item.title,ask:Excerpt.clean(item.first),date:subject.born,evidence:.nearby),score:20)]
-                }
-            }
-        }
+        // A working directory alone is a project suggestion, never a file match.
         return result
     }
     private typealias Hit = (evidence:Background.Evidence,score:Int,order:Int64,date:Date?)
@@ -243,7 +247,8 @@ public struct CodexRecords: ChatRecords {
                 let changes = files ? body["changes"] as? [[String:Any]] ?? [] : [], command = files ? nil : body["command"] as? String
                 for subject in group {
                     var verdicts = changes.compactMap {
-                        Trace.judge(subject,writes:$0["path"] as? String,adds:($0["kind"] as? [String:Any])?["type"] as? String == "add",command:nil,at:when)
+                        (($0["kind"] as? [String:Any])?["type"] as? String) == "delete" ? nil :
+                            Trace.judge(subject,writes:AssistantIndex.resolve($0["path"] as? String ?? "",cwd:item.cwd),adds:($0["kind"] as? [String:Any])?["type"] as? String == "add",command:nil,at:when)
                     }
                     if let command, let v = Trace.judge(subject,writes:nil,adds:false,command:command,at:when) { verdicts.append(v) }
                     for (evidence,score) in verdicts where score > best[subject.path]?.score ?? 0 {
@@ -259,9 +264,10 @@ public struct CodexRecords: ChatRecords {
         return source[range].lowercased()
     }
     private func names() -> [String:String] {
-        guard let text = try? String(contentsOf:folder.appendingPathComponent("session_index.jsonl"),encoding:.utf8) else { return [:] }
+        guard let data = LocalHistory.read(folder.appendingPathComponent("session_index.jsonl")) else { return [:] }
+        let text = String(decoding:data,as:UTF8.self)
         var result = [String:String]()
-        for line in text.split(separator:"\n") {
+        for line in text.split(separator:"\n") where line.utf8.count <= LocalHistory.mib {
             let row = object(String(line))
             if let id = row["id"] as? String, let title = row["thread_name"] as? String, !title.isEmpty { result[id] = title }
         }
@@ -280,8 +286,11 @@ struct Transcripts {
         var result = [String:[Trace]]()
         // Most records never name a script, so one quick look for the endings rules them out.
         let endings = Set(subjects.map { ending($0.name) })
-        for file in files where !stop() {
-            guard let data = try? Data(contentsOf:file.file,options:.mappedIfSafe) else { continue }
+        var remaining = 96 * LocalHistory.mib
+        for file in files {
+            if stop() || remaining <= 0 { break }
+            guard let data = LocalHistory.read(file.file,limit:remaining) else { continue }
+            remaining -= data.count
             let linked = subjects.filter { $0.link.map { $0.thread.caseInsensitiveCompare(file.id) == .orderedSame } ?? false }
             let present = endings.filter { data.holds($0) }
             let wanted = present.isEmpty ? [] : subjects.filter { present.contains(ending($0.name)) && data.holds(Data($0.name.utf8)) }
@@ -295,7 +304,7 @@ struct Transcripts {
                     best = (evidence,score,act.order,act.date)
                 }
                 // Only the main conversation holds the user's own words.
-                let main = file.owner.flatMap { try? Data(contentsOf:$0,options:.mappedIfSafe) }.map { read($0,[]) } ?? log
+                let main = file.owner.flatMap { LocalHistory.read($0,limit:remaining) }.map { remaining -= $0.count; return read($0,[]) } ?? log
                 let name = title(file.id) ?? main.title ?? main.asks.first.flatMap { Excerpt.clean($0.text,limit:40) } ?? ""
                 if let best {
                     let asks = main.asks.filter { file.owner == nil ? $0.order <= best.2 : ($0.date ?? .distantPast) <= (best.3 ?? .distantFuture) }.reversed().prefix(8).map(\.text)
@@ -325,6 +334,7 @@ struct Transcripts {
             let end = data.lineEnd(from:start)
             let line = data[start..<end]
             start = end < data.endIndex ? data.index(after:end) : end
+            if line.count > LocalHistory.mib { continue }
             order += 1
             let named = endings.contains { line.holds($0) } && keys.contains { line.holds($0) }
             let head = line.prefix(1200)
@@ -352,18 +362,17 @@ struct Transcripts {
         }
         return log
     }
-    static func files(_ folder: URL, since: Date) -> [URL] {
-        guard let walk = FileManager.default.enumerator(at:folder,includingPropertiesForKeys:[.contentModificationDateKey],options:[.skipsPackageDescendants]) else { return [] }
-        return walk.compactMap { $0 as? URL }.filter {
-            $0.pathExtension == "jsonl" && ((try? $0.resourceValues(forKeys:[.contentModificationDateKey]))?.contentModificationDate ?? .distantPast) >= since
-        }
+    static func files(_ folder: URL, since: Date, stop:() -> Bool, cursor:Bool = false) -> [URL] {
+        LocalHistory.recent(folder,since:since,stop:stop) { $0.pathExtension == "jsonl" && (!cursor || $0.path.contains("/agent-transcripts/")) }
     }
 }
 public struct ClaudeRecords: ChatRecords {
     public let name = "Claude"
     let folder: URL, desktop: URL
-    public init(home: URL) {
-        folder = home.appendingPathComponent(".claude/projects")
+    public init(home: URL) { self.init(roots:AssistantProjects(home:home)) }
+    init(roots:AssistantProjects) {
+        let home = roots.home
+        folder = roots.claude.appendingPathComponent("projects")
         desktop = home.appendingPathComponent("Library/Application Support/Claude/claude-code-sessions")
     }
     public var isPresent: Bool { FileManager.default.fileExists(atPath:folder.path) }
@@ -371,20 +380,20 @@ public struct ClaudeRecords: ChatRecords {
         guard let first = subjects.map(\.born).min() else { return [:] }
         // A linked conversation may have ended before a copied file appeared.
         let since = subjects.contains { $0.link?.client == .claude } ? .distantPast : first.addingTimeInterval(-86_400)
-        let sessions = Transcripts.files(folder,since:since).map { file -> Transcripts.Session in
+        let sessions = Transcripts.files(folder,since:since,stop:stop).map { file -> Transcripts.Session in
             let parts = file.pathComponents
             guard let i = parts.lastIndex(of:"subagents"), i > 0 else { return .init(id:file.deletingPathExtension().lastPathComponent,file:file,owner:nil) }
             let main = URL(fileURLWithPath:NSString.path(withComponents:Array(parts[..<i])) + ".jsonl")
             return .init(id:parts[i-1],file:file,owner:main)
         }
-        let known = titles()
+        let known = titles(stop)
         return Transcripts(source:name,title:{ known[$0] }).traces(sessions,subjects,stop:stop)
     }
-    private func titles() -> [String:String] {
-        guard let walk = FileManager.default.enumerator(at:desktop,includingPropertiesForKeys:nil) else { return [:] }
+    private func titles(_ stop:() -> Bool) -> [String:String] {
+        let walk = LocalHistory.recent(desktop,stop:stop) { $0.pathExtension == "json" }
         var result = [String:String]()
-        for case let file as URL in walk where file.pathExtension == "json" {
-            guard let data = try? Data(contentsOf:file), let row = (try? JSONSerialization.jsonObject(with:data)) as? [String:Any],
+        for file in walk where !stop() {
+            guard let data = LocalHistory.read(file,limit:131072), let row = (try? JSONSerialization.jsonObject(with:data)) as? [String:Any],
                   let id = row["cliSessionId"] as? String, let title = row["title"] as? String, !title.isEmpty else { continue }
             result[id] = title
         }
@@ -398,7 +407,7 @@ public struct CursorRecords: ChatRecords {
     public var isPresent: Bool { FileManager.default.fileExists(atPath:folder.path) }
     public func traces(_ subjects: [Subject], stop: @Sendable () -> Bool) -> [String:[Trace]] {
         guard let first = subjects.map(\.born).min() else { return [:] }
-        let sessions = Transcripts.files(folder,since:first.addingTimeInterval(-86_400)).filter { $0.path.contains("/agent-transcripts/") }
+        let sessions = Transcripts.files(folder,since:first.addingTimeInterval(-86_400),stop:stop,cursor:true)
             .map { Transcripts.Session(id:$0.deletingPathExtension().lastPathComponent,file:$0,owner:nil) }
         return Transcripts(source:name,title:{ _ in nil }).traces(sessions,subjects,stop:stop)
     }
@@ -410,20 +419,23 @@ public struct OpenCodeRecords: ChatRecords {
     public let name = "OpenCode"
     let file: URL
     public init(home: URL) { file = home.appendingPathComponent(".local/share/opencode/opencode.db") }
+    init(base:URL) { file = base.appendingPathComponent("opencode.db") }
     public var isPresent: Bool { FileManager.default.fileExists(atPath:file.path) }
     public func traces(_ subjects: [Subject], stop: @Sendable () -> Bool) -> [String:[Trace]] {
         guard let db = ReadOnlyDatabase(file) else { return [:] }
         var result = [String:[Trace]]()
         for subject in subjects where !stop() {
-            let rows = db.rows("select p.session_id,s.title,p.time_created,p.data from part p join session s on s.id=p.session_id where instr(p.data,?1) order by p.time_created limit 300",[subject.name]) ?? []
+            let tail = " from part p join session s on s.id=p.session_id where instr(p.data,?1) and length(p.data)<=1048576 order by p.time_created limit 300"
+            let rows = db.rows("select p.session_id,s.title,p.time_created,p.data,s.directory" + tail,[subject.name])
+                ?? db.rows("select p.session_id,s.title,p.time_created,p.data,''" + tail,[subject.name]) ?? []
             for (session,parts) in Dictionary(grouping:rows,by:{ $0[0] }) {
                 var best: (Background.Evidence,Int,Date?)?
                 for row in parts {
                     let body = object(row[3]), when = date(ms:row[2])
-                    guard body["type"] as? String == "tool", let input = (body["state"] as? [String:Any])?["input"] as? [String:Any] else { continue }
+                    guard body["type"] as? String == "tool", let state = body["state"] as? [String:Any],state["status"] as? String != "error",let input = state["input"] as? [String:Any] else { continue }
                     let tool = body["tool"] as? String ?? ""
                     let path = ["write","edit"].contains(tool) ? input["filePath"] as? String : nil
-                    guard let v = Trace.judge(subject,writes:path,adds:tool == "write",command:tool == "bash" ? input["command"] as? String : nil,at:when),
+                    guard let v = Trace.judge(subject,writes:path.flatMap { AssistantIndex.resolve($0,cwd:row[4]) },adds:tool == "write",command:tool == "bash" ? input["command"] as? String : nil,at:when),
                           v.1 > best?.1 ?? 0 else { continue }
                     best = (v.0,v.1,when)
                 }

@@ -92,7 +92,7 @@ struct EditSource: View {
             Text(URL(fileURLWithPath:path).lastPathComponent).foregroundStyle(Color.muted)
             Picker(L("助手"),selection:$chat.client) {
                 ForEach(Conversation.Client.allCases,id:\.self) { client in Text(client.rawValue).tag(client) }
-            }.pickerStyle(.segmented)
+            }.pickerStyle(.menu)
             TextField(L("对话标题"),text:$chat.title)
             TextField(L("对话 ID 或 Codex 对话链接（可选）"),text:$chat.thread)
             Text(L("仅在本机保存标题和 ID。Codex 可按 ID 打开，Claude 可复制会话 ID。")).font(.caption).foregroundStyle(Color.muted)
@@ -108,8 +108,8 @@ struct EditSource: View {
                         chat.thread = String(chat.thread.dropFirst("codex://threads/".count))
                         chat.client = .codex
                     }
-                    guard !chat.isEmpty,chat.thread.isEmpty || UUID(uuidString:chat.thread) != nil else {
-                        store.alert(L("请检查对话信息"),L("至少填写标题或 ID。ID 需为有效的 UUID。")); return
+                    guard !chat.isEmpty,chat.thread.isEmpty || (chat.client == .codex ? UUID(uuidString:chat.thread) != nil : chat.thread.range(of:#"^[A-Za-z0-9_-]{1,128}\z"#,options:.regularExpression) != nil) else {
+                        store.alert(L("请检查对话信息"),chat.client == .codex ? L("至少填写标题或 ID。ID 需为有效的 UUID。") : L("请检查对话信息")); return
                     }
                     chat.hint = nil
                     apply(chat)

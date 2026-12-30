@@ -11,14 +11,23 @@ extension Store {
     /// Shown as a hint only before the user has decided, and only if there is something to read.
     var traceable: Int { data.readChats == nil && !assistants.isEmpty ? untraced.filter { !$0.isArchived }.count : 0 }
 
-    /// Reading conversations is a separate permission. Pressing a search button gives it, Settings takes it back.
+    @discardableResult func requestTracing() -> Bool {
+        if data.readChats == true { return true }
+        guard confirm(L("在本机对话里查找工具的来历"),assistants.joined(separator:" · ") + "\n\n" + L("匹配说明"),L("去对话里找找")) else { return false }
+        allowTracing()
+        return data.readChats == true
+    }
     func allowTracing() {
-        if data.readChats != true { data.readChats = true; save() }
+        if data.readChats != true {
+            data.readChats = true; data.expandedLookup = true
+            guard save() else { data.readChats = false; return }
+        }
         trace()
     }
     func forbidTracing() {
         data.readChats = false
-        traceTask?.cancel()
+        traceToken = UUID()
+        traceTask?.cancel(); traceTask = nil; tracing = []
         for i in data.items.indices { data.items[i].background = nil }
         save()
     }
@@ -29,17 +38,20 @@ extension Store {
     func trace(_ only: Tool? = nil, quietly: Bool = false) {
         guard data.readChats == true, traceTask == nil else { return }
         let targets = only.map { [$0] } ?? untraced
+        let initial = Set(data.items.map(\.id))
         let subjects = targets.flatMap { item in item.files.compactMap { path -> Subject? in
             if only == nil, item.background?[path]?.isCurrent(for:path) == true { return nil }
             return Subject(path,link:item.origins?[path])
         } }
         guard !subjects.isEmpty else { return }
         tracing = Set(targets.map(\.id))
+        let token = UUID(); traceToken = token
         let tracer = tracer
         traceTask = Task { [weak self] in
             let worker = Task.detached(priority:.utility) { tracer.search(subjects) }
             let found = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
             guard let self else { return }
+            guard self.traceToken == token else { return }
             self.traceTask = nil; self.tracing = []
             // Permission may have been withdrawn while the search ran.
             guard self.data.readChats == true, !Task.isCancelled else { return }
@@ -53,7 +65,9 @@ extension Store {
                     if past.found && path == self.data.items[i].path { count += 1 }
                 }
             }
-            self.save()
+            if self.refreshEnabled && self.untraced.contains(where:{ !initial.contains($0.id) }) {
+                self.traceIfAllowed()
+            }
             if !quietly { self.tell(count > 0 ? L("找到了 %@ 个工具的来历。",String(count)) : L("这次没有找到相关对话。"),seconds:8) }
         }
     }
@@ -100,8 +114,8 @@ extension Background {
     var headline: String {
         let name = title.isEmpty ? L("未命名对话") : title
         switch evidence {
-        case .created: return L("%@ 在「%@」里做的",source,name)
-        case .changed: return L("%@ 在「%@」里改过它",source,name)
+        case .created: return L("可能来自 %@ 的「%@」",source,name)
+        case .changed: return L("可能来自 %@ 的「%@」",source,name)
         case .mentioned, .nearby: return L("可能来自 %@ 的「%@」",source,name)
         case .linked: return L("你关联到 %@ 的「%@」",source,name)
         case .none: return L("没找到做它的对话")
@@ -189,7 +203,8 @@ struct StoryCard: View {
                     Button(L("打开对话 ↗")) {
                         if !NSWorkspace.shared.open(url) { store.alert(L("无法打开 Codex"),L("可复制对话 ID，再去 Codex 查找。")) }
                     }.foregroundStyle(Color.link)
-                } else if let id = past?.thread ?? link?.thread, !id.isEmpty {
+                }
+                if let id = past?.thread ?? link?.thread, !id.isEmpty {
                     Button(copied ? L("已复制") : L("复制对话 ID")) {
                         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(id,forType:.string)
                         copied = true
@@ -197,7 +212,7 @@ struct StoryCard: View {
                     }.foregroundStyle(Color.link).help(id)
                 }
                 if store.data.readChats != true {
-                    if !store.assistants.isEmpty { Button(L("去对话里找找")) { store.allowTracing() }.foregroundStyle(Color.link).help(L("只在这台 Mac 上读取，不上传。")) }
+                    if !store.assistants.isEmpty { Button(L("去对话里找找")) { store.requestTracing() }.foregroundStyle(Color.link).help(L("只在这台 Mac 上读取，不上传。")) }
                 } else {
                     Button(past == nil ? L("去对话里找找") : L("重新查找")) { store.trace(item) }.foregroundStyle(Color.muted).disabled(!store.tracing.isEmpty)
                 }

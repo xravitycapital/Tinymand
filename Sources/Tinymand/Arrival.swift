@@ -6,13 +6,15 @@ extension Store {
     var watchedFolders: [String] {
         let home = watchHome
         if data.watchHomeFolder == false { return data.roots }
-        return [home] + data.roots.filter { !$0.hasPrefix(home + "/") && $0 != home }
+        return [home] + data.roots.filter { $0 != home }
     }
     private static let positionKey = "watchedUpTo"
     /// The system reports new files by itself. Nothing is searched again and again.
     func startWatching() {
         guard refreshEnabled else { return }
         watchers = []
+        let token = UUID()
+        watchToken = token
         let inbox = library.folder.path
         if let watch = FolderWatch([inbox],suffix:".json",delay:0.3,found:{ [weak self] names in
             guard names.contains(where:{ $0.contains("/Inbox/") }) else { return }
@@ -21,18 +23,27 @@ extension Store {
         guard data.monitor, !watchedFolders.isEmpty else { return }
         // Continues where the last session stopped, so tools made while Tinymand was closed are noticed as well.
         let last = (UserDefaults.standard.object(forKey:Self.positionKey) as? NSNumber)?.uint64Value
-        if let watch = FolderWatch(watchedFolders,suffix:".command",skipping:data.watchHomeFolder == false ? [] : Arrivals.skipped(watchHome),since:last,found:{ [weak self] names in
-            Task { @MainActor in self?.arrived(names) }
-        }) { watchers.append(watch) }
+        for ext in (data.shellRoots?.isEmpty == false ? Script.extensions : ["command"]) {
+            let roots = ext == "command" ? watchedFolders : (data.shellRoots ?? []).filter { data.roots.contains($0) }
+            guard !roots.isEmpty else { continue }
+            if let watch = FolderWatch(roots,suffix:"." + ext,skipping:data.watchHomeFolder == false ? [] : Arrivals.skipped(watchHome).filter { excluded in !data.roots.contains(where:{ $0 == excluded || $0.hasPrefix(excluded + "/") }) },since:last,found:{ [weak self] names in
+                Task { @MainActor in
+                    guard self?.watchToken == token else { return }
+                    self?.arrived(names)
+                }
+            }) { watchers.append(watch) }
+        }
     }
     func rememberPosition() {
-        guard refreshEnabled, watchers.count > 1, let place = watchers.last?.position, place > 0 else { return }
+        guard refreshEnabled, watchers.count > 1, let place = watchers.dropFirst().map(\.position).filter({ $0 > 0 }).min(), place > 0 else { return }
         UserDefaults.standard.set(NSNumber(value:place),forKey:Self.positionKey)
     }
     /// Files that appeared by themselves join the list, unconfirmed. Nothing is run, pinned or renamed.
     func arrived(_ paths: [String]) {
+        guard data.monitor else { return }
+        let revision = libraryRevision, token = watchToken
         let known = Set(data.items.flatMap(\.files) + data.ignored), roots = watchedFolders
-        let fresh = paths.filter { !known.contains($0) && Arrivals.accepts($0,under:roots) }
+        let fresh = paths.filter { !known.contains($0) && Arrivals.accepts($0,under:roots,shells:data.shellRoots ?? []) }
         guard !fresh.isEmpty else { return }
         // A stop script may be written a little after its start script.
         let folders = Set(fresh.map { ($0 as NSString).deletingLastPathComponent })
@@ -47,11 +58,13 @@ extension Store {
                 }
                 return tools
             }.value
-            // Unpacking a whole project is not the same as being handed a tool.
+            guard data.monitor, token == watchToken, roots == watchedFolders, revision == libraryRevision else { return }
+            // A large batch still appears in the unread list, independently of approval.
             let many = tools.count > 6
-            let added = many ? data.insert(tools) : data.welcome(tools).count
+            let added = data.welcome(tools).count
             rememberPosition()
             guard save(), added > 0 || !many else { return }
+            notifyArrival(added)
             if many { tell(L("新增 %@ 个工具，已自动分类。",String(added)),seconds:8) }
             refreshFacts()
         }

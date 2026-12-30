@@ -61,7 +61,7 @@ struct TipCard: View {
     private func act() {
         switch tip {
         case .fillPad: store.fillPad()
-        case .trace: store.allowTracing()
+        case .trace: store.requestTracing()
         case .skipTerminal: store.navigate(.modes)
         case .tidy: store.navigate(.cleanup)
         }
@@ -136,6 +136,7 @@ struct PanelContent: View {
     var body: some View {
         Group {
             switch panel {
+            case .projects: ProjectPicker()
             case .maintenance: MaintenanceView()
             case .input(let item,let spec): InputSheet(item:item,spec:spec)
             case .source(let item,let path): EditSource(item:item,path:path)

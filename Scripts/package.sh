@@ -17,6 +17,7 @@ if [[ "$config" == release ]]; then
     strip -S -x "$app/Contents/MacOS/Tinymand"
     strip -S -x "$app/Contents/Helpers/tinymand"
 fi
+cp Resources/Zstandard-LICENSE.txt "$app/Contents/Resources/"
 cp -R Resources/Localization "$app/Contents/Resources/"
 cp -R Resources/System/*.lproj "$app/Contents/Resources/"
 cp Resources/Info.plist "$app/Contents/"
@@ -33,7 +34,7 @@ cp -R Resources/System/*.lproj "$widget/Contents/Resources/"
 actions="$stage/actions"; mkdir -p "$actions"
 sdk="$(xcrun --show-sdk-path)"; triple="$(uname -m)-apple-macos15.0"
 echo '["AppIntent","EntityQuery","AppEntity","TransientEntity","AppEnum","AppShortcutProviding","AppShortcutsProvider","AnyResolverProviding","AppIntentsPackage","DynamicOptionsProvider"]' > "$actions/protocols.json"
-xcrun swiftc -wmo -typecheck -suppress-warnings -parse-as-library -module-name TapRow -sdk "$sdk" -target "$triple" -I "$bin/Modules" -I "$bin" \
+xcrun swiftc -wmo -typecheck -suppress-warnings -parse-as-library -module-name TapRow -sdk "$sdk" -target "$triple" -I "$bin/Modules" -I "$bin" -I "$bin/FrameReader.build" \
     -emit-const-values-path "$actions/Tinymand.swiftconstvalues" -Xfrontend -const-gather-protocols-file -Xfrontend "$actions/protocols.json" "$PWD"/Sources/Tinymand/*.swift
 printf '%s\n' "$PWD"/Sources/Tinymand/*.swift > "$actions/sources"; echo "$actions/Tinymand.swiftconstvalues" > "$actions/values"
 xcrun appintentsmetadataprocessor --output "$actions" --module-name TapRow --sdk-root "$sdk" --platform-family macOS --deployment-target 15.0 --target-triple "$triple" \

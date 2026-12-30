@@ -24,7 +24,7 @@ final class PadPanel: NSPanel {
 /// and closes on a click elsewhere, Esc, or a switch to another app.
 @MainActor final class Pad: NSObject, NSWindowDelegate, NSDraggingDestination {
     private let store: Store
-    private let item = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
+    private var item = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
     let panel = PadPanel(contentRect:CGRect(x:0,y:0,width:Remote.width,height:300),styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:true)
     private var size = CGSize(width:Remote.width,height:300)
     private var watchers = [Any]()
@@ -32,16 +32,7 @@ final class PadPanel: NSPanel {
     init(_ store: Store) {
         self.store = store
         super.init()
-        if let button = item.button {
-            button.image = Orbit.mark
-            button.setAccessibilityLabel(L("小令"))
-            button.toolTip = L("小令")
-            button.target = self; button.action = #selector(press)
-            button.sendAction(on:[.leftMouseDown,.rightMouseDown])
-            // Files can be dropped on the icon, because a click elsewhere closes the pad.
-            button.window?.registerForDraggedTypes([.fileURL])
-            button.window?.delegate = self
-        }
+        configureIcon()
         panel.title = L("小令")
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary,.transient]
@@ -62,6 +53,27 @@ final class PadPanel: NSPanel {
         glass.addSubview(view)
         panel.contentView = glass
         view.frame = glass.bounds
+    }
+    private func configureIcon() {
+        if let button = item.button {
+            button.image = Orbit.mark
+            button.setAccessibilityLabel(L("小令"))
+            button.toolTip = L("小令")
+            button.target = self; button.action = #selector(press)
+            button.sendAction(on:[.leftMouseDown,.rightMouseDown])
+            // Files can be dropped on the icon, because a click elsewhere closes the pad.
+            button.window?.registerForDraggedTypes([.fileURL])
+            button.window?.delegate = self
+        }
+    }
+    func repair() {
+        close()
+        item.button?.window?.delegate = nil
+        NSStatusBar.system.removeStatusItem(item)
+        item = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
+        configureIcon()
+        mark(!store.data.arrived.isEmpty)
+        openWhenReady()
     }
     private(set) var isOpen = false
     @objc private func press() {
@@ -150,13 +162,37 @@ final class PadPanel: NSPanel {
         close()
         let menu = NSMenu()
         func add(_ title: String, _ action: Selector) { let row = menu.addItem(withTitle:title,action:action,keyEquivalent:""); row.target = self }
-        add(L("管理中心"),#selector(library)); add(L("设置…"),#selector(settings))
+        add(L("管理中心"),#selector(library))
+        add(L("发现 AI 工具"),#selector(projects))
+        add(L(store.sweepTask == nil ? "重新扫描" : "停止查找"),#selector(rescan))
+        menu.addItem(.separator())
+        let heading = L("界面语言")
+        let labels = heading.lowercased().contains("language") ? heading : heading + " · Language"
+        let row = menu.addItem(withTitle:labels,action:nil,keyEquivalent:"")
+        row.image = NSImage(systemSymbolName:"globe",accessibilityDescription:heading)
+        let choices = NSMenu()
+        for pair in [(code:AppLanguage.system,name:L("跟随系统"))] + AppLanguage.options {
+            let language = choices.addItem(withTitle:pair.name,action:#selector(changeLanguage(_:)),keyEquivalent:"")
+            language.representedObject = pair.code; language.target = self
+            language.state = store.language == pair.code ? .on : .off
+            if pair.code == AppLanguage.system { choices.addItem(.separator()) }
+        }
+        row.submenu = choices
+        add(L("设置…"),#selector(settings))
         menu.addItem(.separator())
         add(L("退出小令"),#selector(quit))
         // Attached only while it is open, so a normal click still shows the pad.
         item.menu = menu
         item.button?.performClick(nil)
         item.menu = nil
+    }
+    @objc private func changeLanguage(_ sender:NSMenuItem) {
+        if let code = sender.representedObject as? String { store.selectLanguage(code) }
+    }
+    @objc private func projects() { store.findProjects() }
+    @objc private func rescan() {
+        if let task = store.sweepTask { task.cancel() }
+        else { store.show(); store.scan() }
     }
     @objc private func library() { store.show() }
     @objc private func settings() { store.openSettings?() }
@@ -244,6 +280,6 @@ private struct PadRoot: View {
         guard let window = notification.object as? NSWindow, let id = window.identifier?.rawValue else { return }
         if id == "library", store.host == .library { store.sheet = nil }
         open[id] = nil
-        if open.isEmpty { DispatchQueue.main.async { if self.open.isEmpty { NSApp.setActivationPolicy(.accessory) } } }
+        if open.isEmpty { DispatchQueue.main.async { if self.open.isEmpty && !UserDefaults.standard.bool(forKey:"keepInDock") { NSApp.setActivationPolicy(.accessory) } } }
     }
 }

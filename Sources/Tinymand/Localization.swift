@@ -72,6 +72,10 @@ enum LocaleSettings {
     private static var current = AppLanguage.resolve(preference)
     private static var translations = load(current)
     static var code:String { lock.withLock { current } }
+    static func label(_ text:String) -> String {
+        guard AppLanguage.rtl(code),let c = text.first,c.isASCII && (c.isLetter || c.isNumber) else { return text }
+        return "\u{2066}" + text + "\u{2069}"
+    }
     static var compact:Bool { ["zh-Hans","zh-Hant","ja","ko"].contains(code) }
     static var terms:[String:String] { lock.withLock { translations } }
     static func apply(_ selection:String) {

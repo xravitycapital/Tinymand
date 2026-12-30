@@ -12,6 +12,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Prepare pinned Zstandard decoder for macOS 15
+        run: Scripts/prepare-zstd.sh
       - name: Test with isolated fixtures
         run: xcrun swift test
       - name: Build and inspect app, widget and helper

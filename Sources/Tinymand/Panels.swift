@@ -193,6 +193,7 @@ struct EditTool: View {
     }
 }
 struct Preferences: View {
+    @AppStorage("keepInDock") private var keepInDock = false
     @AppStorage(SystemSurface.spotlightKey) var spotlight = true
     @EnvironmentObject var store: Store
     @State private var login = SMAppService.mainApp.status == .enabled
@@ -206,8 +207,11 @@ struct Preferences: View {
                 Toggle(isOn:$spotlight) { Text(L("在聚焦搜索里找到工具")); Text(L("只登记名称和说明，不含路径")) }
                     .onChange(of:spotlight) { _,_ in store.surface.publish(store) }
                 LanguagePicker()
+                Toggle(L("在 Dock 保留小令"),isOn:$keepInDock)
+                Button(L("修复菜单栏图标")) { store.repairIcon?() }
             }
             Section {
+                ArrivalPreference()
                 Toggle(isOn:$store.data.monitor) { Text(L("有新工具时提醒我")); Text(L("助手做好新的 .command 后，菜单栏图标会出现小点")) }
                     .onChange(of:store.data.monitor) { _,_ in store.save(); store.startWatching() }
                 Toggle(L("包括个人主文件夹"),isOn:Binding(get:{ store.data.watchHomeFolder != false },set:{ store.data.watchHomeFolder = $0; store.save(); store.startWatching() }))
@@ -219,7 +223,20 @@ struct Preferences: View {
                     HStack {
                         Label(compactPath(root),systemImage:"folder").lineLimit(1).truncationMode(.middle).help(compactPath(root))
                         Spacer()
-                        SmallButton(icon:"minus.circle",name:L("不再查找这个文件夹")) { store.data.roots.removeAll { $0 == root }; store.save(); store.startWatching() }
+                        if store.data.shellRoots?.contains(root) == true { Text("+ .sh · .zsh · .bash").font(.caption) }
+                        SmallButton(icon:"minus.circle",name:L("不再查找这个文件夹")) { store.data.roots.removeAll { $0 == root }; store.data.shellRoots?.removeAll { $0 == root }; store.save(); store.startWatching() }
+                    }
+                }
+                ForEach(store.data.pausedRoots ?? [],id:\.self) { path in
+                    HStack {
+                        Label(compactPath(path),systemImage:"pause.circle").lineLimit(1).truncationMode(.middle).help(path)
+                        Spacer()
+                        Button(L("发现 AI 工具")) { store.findProjects() }
+                        SmallButton(icon:"minus.circle",name:L("不再查找这个文件夹")) {
+                            store.data.pausedRoots?.removeAll { $0 == path }
+                            store.data.shellRoots?.removeAll { $0 == path }
+                            store.save()
+                        }
                     }
                 }
                 HStack {
@@ -232,14 +249,14 @@ struct Preferences: View {
                 }
             } header: { Text(L("自动查找")) } footer: { note(L("只看本机文件，不会运行它们。")) }
             Section {
-                Toggle(L("在本机对话里查找工具的来历"),isOn:Binding(get:{ store.data.readChats == true },set:{ $0 ? store.allowTracing() : store.forbidTracing() }))
+                Toggle(L("在本机对话里查找工具的来历"),isOn:Binding(get:{ store.data.readChats == true },set:{ if $0 { store.requestTracing() } else { store.forbidTracing() } }))
                 LabeledContent {
                     Button(copied ? L("已复制") : L("复制助手规则")) { copyRule() }
                 } label: {
                     Text(L("让助手自己写好名称和说明")); Text(L("可选。把规则发给 Codex 或 Claude"))
                 }
             } header: { Text(L("和 Codex、Claude 一起用")) } footer: {
-                note(L("只在这台 Mac 上读取，只保存对话标题和一两句摘要，不上传。关闭后会删掉已保存的来历。"))
+                note(L("匹配说明"))
             }
             Section {
                 CompletionPreference()

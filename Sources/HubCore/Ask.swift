@@ -145,7 +145,7 @@ public struct Ask: Sendable {
         "在","里","上","下","和","跟","与","或","还","就","都","过","着","得","地","时候","时","候","之前","以前","做","弄","写","一下","下来","出来","那些","这些","所有","全部","哪些",
         "the","a","an","that","this","those","these","which","one","ones","my","me","i","it","its","for","of","to","from","with","by","in","on","at","and","or","is","was","were","did",
         "tool","tools","script","scripts","file","thing","find","show","all","some","where","what","please","can","could","do","does","used","use","for","about","s"]
-    private static let sources = Pattern(#"(codex|claude|cursor|opencode)"#)
+    private static let sources = Pattern(#"(codex|claude|cursor|opencode|deepseek harness|deepseek)"#)
     private static let used = Pattern(#"用过|使用过|运行过|打开过|跑过|点过|用的|用到|\b(?:used|ran|opened|launched)\b"#)
     private static let made = Pattern(#"[做写建弄搞]的|[做写建弄搞]过|[做写建弄搞]出|生成的|创建的|新建的|添加的|\b(?:made|created|wrote|written|built|added)\b"#)
     private static let states: [(Pattern,State)] = [

@@ -34,7 +34,7 @@ struct ReleaseCheck:View {
     @State private var busy = false
     @State private var message = ""
     @State private var newer:ReleaseVersion?
-    private let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.2.1"
+    private let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "1.3.0"
     var body:some View {
         Section {
             HStack {
@@ -111,5 +111,37 @@ struct CompletionPreference:View {
             store.data.completionAlerts = allowed
             store.save()
         }
+    }
+}
+
+extension Store {
+    func notifyArrival(_ count:Int) {
+        guard count > 0, data.arrivalAlerts == true, refreshEnabled,
+              Bundle.main.bundleIdentifier == "xyz.xravity.taprow" else { return }
+        let content = UNMutableNotificationContent()
+        content.title = L("小令")
+        content.body = L("新增 %@ 个工具",String(count))
+        let request = UNNotificationRequest(identifier:"discoveries",content:content,trigger:nil)
+        Task { try? await UNUserNotificationCenter.current().add(request) }
+    }
+}
+
+struct ArrivalPreference:View {
+    @EnvironmentObject var store:Store
+    @State private var pending = false
+    @State private var denied = false
+    var body:some View {
+        Toggle(L("通知新增数量"),isOn:Binding(get:{ store.data.arrivalAlerts == true },set:{ enabled in
+            guard enabled else { store.data.arrivalAlerts = false; store.save(); return }
+            let revision = store.libraryRevision
+            pending = true
+            Task {
+                defer { pending = false }
+                let allowed = (try? await UNUserNotificationCenter.current().requestAuthorization(options:[.alert])) == true
+                guard revision == store.libraryRevision else { return }
+                denied = !allowed; store.data.arrivalAlerts = allowed; store.save()
+            }
+        })).disabled(pending)
+        if denied { Text(L("通知权限未开启。可在系统设置的通知中允许小令发送提醒。")).font(.caption) }
     }
 }

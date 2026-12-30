@@ -8,14 +8,20 @@
 
 | 平台 · Platform | 下载 · Download | 安装与校验 · Setup |
 | --- | --- | --- |
-| **Mac 1.2.1**<br>Apple 芯片 · Apple silicon · macOS 15+ | **[↓ Mac DMG · 5.4 MB](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.1/Tinymand-1.2.1-arm64.dmg)** | 已签名并通过 Apple 公证 · Signed and notarized<br>[安装指南 · Install](Docs/Install.md) · [Intel Mac](#build) |
-| **Windows 0.1.1**<br>Windows 11 x64 · 34 种界面语言 | **[↓ Windows ZIP · 76.5 MB](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/download/v0.1.1/Tinymand-0.1.1-Windows-x64.zip)** | 便携版，未签名 · Portable, unsigned · 34 languages<br>[安装指南 · Install](https://xravity.xyz/tinymand/#windows) · [SHA-256](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.1.1) |
+| **Mac 1.3.0**<br>Apple 芯片 · Apple silicon · macOS 15+ | **[↓ Mac DMG · 5.7 MB](https://github.com/xravitycapital/Tinymand/releases/download/v1.3.0/Tinymand-1.3.0-arm64.dmg)** | 已签名并通过 Apple 公证 · Signed and notarized<br>[安装指南 · Install](Docs/Install.md) · [Intel Mac](#build) |
+| **Windows 0.2.0**<br>Windows 11 x64 · 34 种界面语言 | **[↓ Windows ZIP · 76.7 MB](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/download/v0.2.0/Tinymand-0.2.0-Windows-x64.zip)** | 便携版，未签名 · Portable, unsigned · 34 languages<br>[安装指南 · Install](https://xravity.xyz/tinymand/#windows) · [SHA-256](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.2.0) |
 
 **34 种界面语言 · 34 interface options** · [语言列表与切换方法 / Language guide](Docs/Languages.md)
 
-首次使用自动匹配系统语言。Mac 在「设置 → 界面语言」切换，Windows 右键点击托盘星芒，选择 **Language**。用户工具、文件名和脚本内容保持原样。
+首次使用自动匹配系统语言。Mac 右键点击菜单栏星芒，Windows 右键点击托盘星芒，选择 **Language**。用户工具、文件名和脚本内容保持原样。
 
-Both apps follow your system language by default. Choose a language in Mac settings or the Windows tray menu. New translations are machine-assisted. Some messages fall back to English.
+Both apps follow your system language by default. Right-click the star in the Mac menu bar or Windows tray and choose **Language**. New translations are machine-assisted. Some messages fall back to English.
+
+**发现 AI 工具 · Find AI tools**
+
+Mac 1.3.0 和 Windows 0.2.0 可在引导页或管理中心勾选本机项目，扫描一次或监控新脚本。对话匹配默认关闭，需要二次确认。新工具仍需逐个核对。
+
+Choose **Find AI tools** during setup or in the management window. Select projects to scan once or watch. Discovery never grants permission to run a script. Optional local chat matching requires confirmation. [Platform guide](Docs/Discovery.md)
 
 **Mac** — 升级前退出旧版。打开 DMG，将小令拖入「应用程序」，从那里启动，再点菜单栏星芒。<br>
 Quit older versions first. Drag Tinymand to Applications, launch it there and click the menu bar star.
@@ -31,7 +37,7 @@ This repository contains the MIT-licensed Mac source. Windows releases are maint
 ## Mac 版 · Tinymand for Mac
 
 小令，Mac 菜单栏遥控器。无需账号或订阅。<br>
-No account or subscription required. [中文使用手册](Docs/Guide-zh.md) · [Mac 1.2.1 release](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.1) · [Privacy](Docs/Privacy.md)
+No account or subscription required. [中文使用手册](Docs/Guide-zh.md) · [Mac 1.3.0 release](https://github.com/xravitycapital/Tinymand/releases/tag/v1.3.0) · [Privacy](Docs/Privacy.md)
 
 <table>
 <tr><td width="50%"><img src="Docs/Preview/PadReady-en.png" alt="Open a ready service or stop it separately"></td>
@@ -40,9 +46,13 @@ No account or subscription required. [中文使用手册](Docs/Guide-zh.md) · [
 
 Screenshots use simulated tools. No account, cloud database or AI API key is needed.
 
-### New in 1.2
+### Discover projects in 1.3
 
-- [Choose one project](Docs/Preview/Onboarding-en.png), search local drives once, add a single file or skip. Existing libraries keep their settings.
+Use **Find AI tools** to scan selected projects once or watch them. Enable new-tool notifications for a count only. For scripts from a conversation, explicitly opt into local matching. Automatic matches stay in memory until you disable matching or quit. Your manual links remain in the library. [Discovery guide](Docs/Discovery.md)
+
+### Also available since 1.2
+
+- [Choose one project](Docs/Preview/Onboarding-en.png), search local drives once, add a single file or skip. Existing tools and approvals are preserved. Expanded local history access requires a fresh opt-in.
 - Review [suggestions from Codex or Claude](Docs/Preview/AssistantSetup-en.png) for a local page, health check, output and workspace. See recognized changes since your previous approval. No script snapshots are stored for comparison.
 - Visit **Recent**, or [drag a key](Docs/Preview/Reorder-en.png) onto another key or page number in Edit Keys. Each workspace keeps its own order.
 - Use [Backup & Repair](Docs/Preview/Maintenance-en.png) to save an unencrypted local configuration backup or preview matches after moving a project. Keep the scripts themselves in your own backup. Restored items need approval.
@@ -57,7 +67,7 @@ Screenshots use simulated tools. No account, cloud database or AI API key is nee
 ## What it does
 
 - **Find it again.** Discover local .command files, drop in scripts, apps and folders, or describe a tool in the search box. A newly discovered script never runs on its own.
-- **Remember why it exists.** Get local hints from a script. Optionally match it to local Codex, Claude Code, Cursor or OpenCode records. You choose whether to enable this.
+- **Remember why it exists.** Get local hints from a script. Optionally match it to local Codex, Claude Code, DeepSeek Harness, Cursor or OpenCode records. You choose whether to enable this.
 - **Choose how it runs.** Keep Terminal, try background execution or use a small input form for supported name prompts. Check live state and stop configured services without blindly killing a port.
 - **Switch workspaces.** Give teaching, research and writing their own sets of keys. A tool can live in several workspaces. Switching preserves its state.
 - **Share a toolkit.** Send an ordered set of keys and workflow steps. Script source is opt-in. Review and bind locally before running. [Try the sample](Docs/Toolkits.md).
@@ -65,15 +75,16 @@ Screenshots use simulated tools. No account, cloud database or AI API key is nee
 
 ## Build
 
-Use a Mac with macOS 15 or later and full Xcode. Local builds use Apple Swift 6.3 on Apple silicon. Install and open Xcode once to finish its setup. The project uses no third-party Swift packages.
+Use a Mac with macOS 15 or later and full Xcode. Local builds use Apple Swift 6.3 on Apple silicon. Install and open Xcode once to finish its setup. The project uses no third-party Swift packages. To read compressed assistant logs, the release build statically links the [Zstandard decoder](Resources/Zstandard-LICENSE.txt). The preparation step downloads a fixed source archive and verifies it before compiling. For an offline build, point TINYMAND_ZSTD_ARCHIVE to the same archive or skip preparation for plain-text and SQLite support only.
 
 ```bash
 # From the extracted source folder containing Package.swift
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+Scripts/prepare-zstd.sh
 Scripts/package.sh
 ```
 
-If you downloaded the ZIP, extract it and start in the folder containing Package.swift. The result is **dist/Tinymand.app**. Quit the previous version before opening Tinymand. Both versions share the same local library. Move the app to Applications before first use. Open it and click the star in the menu bar. No installation script from the internet, administrator access or reduced macOS security settings are required. The local build is ad hoc signed. The separately distributed [Apple silicon DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.1/Tinymand-1.2.1-arm64.dmg) is signed with Developer ID and notarized by Apple.
+If you downloaded the ZIP, extract it and start in the folder containing Package.swift. The result is **dist/Tinymand.app**. Quit the previous version before opening Tinymand. Both versions share the same local library. Move the app to Applications before first use. Open it and click the star in the menu bar. No installation script from the internet, administrator access or reduced macOS security settings are required. The local build is ad hoc signed. The separately distributed [Apple silicon DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.3.0/Tinymand-1.3.0-arm64.dmg) is signed with Developer ID and notarized by Apple.
 
 ### Run the tests
 
@@ -88,18 +99,18 @@ Tests use temporary files, Python 3 and local loopback ports. Use the packaged a
 
 ## 中文上手
 
-1.2 首次打开时可[选择项目文件夹](Docs/Preview/Onboarding-zh-Hans.png)。[审核助手建议](Docs/Preview/AssistantSetup-zh-Hans.png)后，常用工具就能在菜单栏里找到。支持[跨页排序](Docs/Preview/Reorder-zh-Hans.png)、[本地备份和批量修复](Docs/Preview/Maintenance-zh-Hans.png)。遥控器还可以[一键打开本地网页](Docs/Preview/PadReady-zh-Hans.png)、[找回移位的脚本](Docs/Preview/PadDiagnosis-zh-Hans.png)，还能在运行后[直接找到结果](Docs/Preview/PadResult-zh-Hans.png)。设置和故障处理见[使用手册](Docs/Guide-zh.md)。
+1.3 首次打开时可[选择项目文件夹](Docs/Preview/Onboarding-zh-Hans.png)。[审核助手建议](Docs/Preview/AssistantSetup-zh-Hans.png)后，常用工具就能在菜单栏里找到。支持[跨页排序](Docs/Preview/Reorder-zh-Hans.png)、[本地备份和批量修复](Docs/Preview/Maintenance-zh-Hans.png)。遥控器还可以[一键打开本地网页](Docs/Preview/PadReady-zh-Hans.png)、[找回移位的脚本](Docs/Preview/PadDiagnosis-zh-Hans.png)，还能在运行后[直接找到结果](Docs/Preview/PadResult-zh-Hans.png)。设置和故障处理见[使用手册](Docs/Guide-zh.md)。
 
 升级时请先退出旧版，再打开小令。资料库位置没有变，已有工具、确认记录和常用按键会沿用。
 
-1. 在苹果菜单的「关于本机」中查看芯片和系统。Apple M 系列芯片、macOS 15 及以上可[直接下载安装包](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.1/Tinymand-1.2.1-arm64.dmg)。Intel Mac 可以[从源码构建](#build)。
+1. 在苹果菜单的「关于本机」中查看芯片和系统。Apple M 系列芯片、macOS 15 及以上可[直接下载安装包](https://github.com/xravitycapital/Tinymand/releases/download/v1.3.0/Tinymand-1.3.0-arm64.dmg)。Intel Mac 可以[从源码构建](#build)。
 2. 打开后点菜单栏星芒图标。首次可选择一个文件夹、自动查找一次、直接添加文件或跳过。确认文件来源后，再按一次才执行。
 3. 点“新建空间”安排一套常用按键。同一排就能“分享工具包”和“导入工具包”。接收方可以选择本机文件，导入不会自动运行。
 4. [中文使用说明](Docs/Guide-zh.md) · [工具包操作指南](Docs/Toolkits.md) · [Codex 与 Claude 登记示例](Docs/AGENTS.md)
 
 ### Local disk image
 
-Run `Scripts/distribute.sh --local` from a clean checkout to create an ad hoc disk image under `dist/1.2.1`. It is for local evaluation only. For a Developer ID build, set `TINYMAND_SIGN_ID` to the certificate hash and use `--sign`. Only `--notarize` uploads the signed disk image to Apple. It requires `TINYMAND_NOTARY_PROFILE` naming a saved notarytool profile. Use a separate empty destination for each build. Never put signing credentials in the repository. See [release checks](Docs/Release.md).
+Run `Scripts/distribute.sh --local` from a clean checkout to create an ad hoc disk image under `dist/1.3.0`. It is for local evaluation only. For a Developer ID build, set `TINYMAND_SIGN_ID` to the certificate hash and use `--sign`. Only `--notarize` uploads the signed disk image to Apple. It requires `TINYMAND_NOTARY_PROFILE` naming a saved notarytool profile. Use a separate empty destination for each build. Never put signing credentials in the repository. See [release checks](Docs/Release.md).
 
 ## Before sharing
 

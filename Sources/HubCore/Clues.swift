@@ -19,7 +19,7 @@ public struct Clue: Equatable, Sendable {
         (.container,#"\bdocker(?:-compose| compose)?\b.*\b(?:up|run|start)\b"#),
         (.python,#"\b(?:python[\d.]*|uv run|streamlit run)["']?\s+(?:-[A-Zu]\s+)*(?:-m\s+([\w.]+)|(\S+\.py)\b)"#),
         (.node,#"\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:dev|start|preview|serve)\b|\bnpx\s+vite\b"#),
-        (.assistant,#"(?:^|[;&|]\s*|\bexec\s+)(claude|codex|opencode|gemini|aider)\b"#),
+        (.assistant,#"(?:^|[;&|]\s*|\bexec\s+)(claude|codex|opencode|gemini|aider|dsh|cursor|deepseek-harness)\b"#),
         (.page,#"\bopen\b.*?["'\s](https?://[^\s"']+)"#),
         (.file,#"^\s*open\s+(?:-\w+\s+)*(\S.*)$"#),
         (.script,#"\b(?:bash|zsh|sh|source|exec)\s+(\S+\.(?:sh|command|zsh|bash))"#),
@@ -27,7 +27,7 @@ public struct Clue: Equatable, Sendable {
         (.stop,#"\b(?:pkill|killall)\b|\blaunchctl\s+(?:bootout|unload|stop)\b"#),
         (.update,#"\bgit\s+(?:pull|fetch|clone)\b"#),
         (.install,#"\b(?:npm (?:install|ci)|pip[\d]* install|brew install|uv sync)\b"#),
-        (.copy,#"\b(?:rsync|ditto)\b|^\s*cp\s"#),
+        (.copy,#"\b(?:rsync|ditto|rclone)\b|^\s*cp\s"#),
         (.input,#"^\s*(?:IFS=\S*\s+)?read\s"#)
     ].map { ($0,Pattern($1)) }
     public static func read(_ source: String) -> [Clue] {

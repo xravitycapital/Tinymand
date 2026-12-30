@@ -10,7 +10,7 @@
 | TinymandWidget | 桌面小组件，沙盒扩展，只读 widget.json | KeysView |
 | HubCoreTests | 匹配、信任、输出、回执、状态、来源、导入和兼容性 | 隔离的临时目录、回环地址和系统应用的只读属性 |
 
-遥控器只有一个，由 MenuBar.swift 的 Pad 挂在菜单栏图标下。它是不激活应用的 NSPanel，因为系统的 MenuBarExtra 不能由快捷键或程序打开。管理中心和设置是 Windows 管理的普通窗口，只在它们打开时显示程序坞图标。两边复用同一 Store。以 UUID 标识工具，以路径去重。UI 默认简体中文，设置中切换 English，重启应用生效。界面词条位于 Resources/Localization。用户定义名称、脚本输出、部分系统或底层错误沿用原文。
+遥控器只有一个，由 MenuBar.swift 的 Pad 挂在菜单栏图标下。它是不激活应用的 NSPanel，因为系统的 MenuBarExtra 不能由快捷键或程序打开。管理中心和设置是 Windows 管理的普通窗口，默认只在它们打开时显示程序坞图标，也可选择常驻。主进程先取得资料库独占锁，重复启动只唤回窗口。两边复用同一 Store。以 UUID 标识工具，以路径去重。界面默认跟随系统，支持 34 种语言，在星芒右键菜单或设置中即时切换。界面词条位于 Resources/Localization。用户定义名称、脚本输出、部分系统或底层错误沿用原文。
 
 ### 服务监测
 
@@ -74,14 +74,15 @@ Tracer 把一批 Subject（路径、创建和修改时间、用户的手动关�
 
 | 来源 | 读取方式 |
 | --- | --- |
-| Codex | 先用 state_N.sqlite 找出文件创建或修改时正在进行的对话，再从 thread_history_N.sqlite 只取提到该文件名的操作。子代理归到主对话。没有详情库时，只在唯一一个对话正处于同一文件夹时给出线索。 |
+| Codex | 先用 state_N.sqlite 找出文件创建或修改时正在进行的对话，再从 thread_history_N.sqlite 只取提到该文件名的操作。子代理归到主对话。另读取 sessions 及 archived_sessions 的 JSONL，目录线索仅作候选。 |
 | Claude | 逐个查看 projects 下的 JSONL，不含脚本文件名的整份跳过。标题优先取桌面应用的记录。子代理归到主对话。 |
+| DeepSeek Harness | 解析会话头、工具调用和标题。正式构建使用静态链接的 Zstandard 解码器处理多帧记录。 |
 | Cursor | agent-transcripts 下的 JSONL。记录里没有时间，日期取文件创建时间。 |
 | OpenCode | opencode.db 的 part 表。 |
 
-证据从强到弱为：写出该文件、后来改过、文件出现前后提到过、同一文件夹。较晚的整理类对话只提到文件名时不算。数据库以只读方式打开，结构不认识就跳过。Excerpt 负责去掉附件、上下文标签和常见凭证，再截短。Clue 和 Place 只依据脚本文本、README 标题和系统的下载标记。
+证据从强到弱为：写出该文件、后来改过、完整路径提及。同名、同目录不足以归属。相对路径结合记录中的工作目录解析。数据库以只读方式打开，结构不认识就跳过。Excerpt 负责去掉附件、上下文标签和常见凭证，再截短。Clue 和 Place 只依据脚本文本、README 标题和系统的下载标记。
 
-资料库新增可选字段 background 和 readChats，手动关联 origins 不变且优先。旧版 0.7.0 能打开新库，但保存时会丢掉这两个字段，重新查找即可恢复。
+自动结果 background 只在内存使用，保存时移除。readChats 和 expandedLookup 记录新版访问选择，手动关联 origins 保持最高优先级。项目扫描使用 DiskSweep 和 FSEvents，shellRoots 记录额外脚本类型，pausedRoots 保留暂停的范围。
 
 ## 首次发现
 

@@ -53,6 +53,21 @@ public struct Script: Sendable, Identifiable {
         }
         return describe(path:path,source:source,executable:FileManager.default.isExecutableFile(atPath:path))
     }
+    /// Display hints are never proof of origin. Only a short declaration in
+    /// the leading comment block can replace a filename.
+    static func declaredTitle(_ source:String) -> String? {
+        for raw in source.split(separator:"\n").prefix(40) {
+            let line = raw.trimmingCharacters(in:.whitespacesAndNewlines)
+            if line.isEmpty { continue }
+            guard line.hasPrefix("#") else { break }
+            guard let prefix = line.range(of:#"(?i)^#\s*(?:title|名称|标题)\s*[:：]\s*"#,options:.regularExpression) else { continue }
+            let value = String(line[prefix.upperBound...])
+            guard value.range(of:#"^[\p{L}\p{N} _·-]{2,48}$"#,options:.regularExpression) != nil,
+                  value.range(of:#"(?i)password|token|secret|api.?key|密钥|密码|sk-|ghp_|[a-z0-9]{20}"#,options:.regularExpression) == nil else { return nil }
+            return value
+        }
+        return nil
+    }
     /// Apply the same static checks to an attachment before it is written to disk.
     static func describe(path:String,source:String,executable:Bool) -> Script {
         let url = URL(fileURLWithPath:path)
@@ -60,7 +75,10 @@ public struct Script: Sendable, Identifiable {
         let texts = Set([source,visible(source)])
         let risks = riskRules.compactMap { label, pattern in texts.contains(where:pattern.found) ? label : nil }
         let interactive = url.pathExtension.isEmpty || texts.contains(where:asksForKeys.found)
-        let line = source.split(separator: "\n").prefix(10).first { $0.hasPrefix("# ") && $0.count > 5 && $0.count < 110 }
+        let line = source.split(separator: "\n").prefix(10).first {
+            $0.hasPrefix("# ") && $0.count > 5 && $0.count < 110 &&
+            $0.range(of:#"(?i)^#\s*(?:title|名称|标题)\s*[:：]|password|token|secret|api.?key|密钥|密码|sk-|ghp_|[a-z0-9]{24}"#,options:.regularExpression) == nil
+        }
         return Script(path: path, source: source, digest: SHA256.hash(data: Data(source.utf8)).map { String(format: "%02x", $0) }.joined(),
                       executable: executable, risks: risks, interactive: interactive,
                       summary: line.map { String($0.dropFirst(2)) } ?? "")

@@ -1,7 +1,7 @@
 import Foundation
 
 public struct Conversation: Codable, Equatable, Sendable {
-    public enum Client: String, Codable, CaseIterable, Sendable { case codex = "Codex", claude = "Claude" }
+    public enum Client: String, Codable, CaseIterable, Sendable { case codex = "Codex", claude = "Claude", cursor = "Cursor", deepSeek = "DeepSeek Harness", openCode = "OpenCode" }
     public var client: Client
     public var title: String
     public var thread: String

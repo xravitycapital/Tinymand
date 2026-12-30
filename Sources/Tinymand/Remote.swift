@@ -161,6 +161,9 @@ struct Remote: View {
                     Button(L("添加工具…")) { add() }
                     Button(L("新建工作空间…")) { store.editWorkspace(nil) }
                     Button(L("导入工具包…")) { store.openKitPicker() }
+                    Button(L("发现 AI 工具")) { store.findProjects() }.disabled(store.sweepTask != nil || store.working)
+                    if let task = store.sweepTask { Button(L("停止查找")) { task.cancel() } }
+                    else { Button(L("重新扫描")) { store.scan() }.disabled(store.working) }
                     Button(L("自动查找工具")) { store.startSweep() }.disabled(store.sweepTask != nil || store.working)
                     Button(L("刷新运行状态")) { store.refreshStatus() }
                     Divider()
@@ -539,7 +542,7 @@ struct KeyTile: View {
                 }
             }
             Spacer(minLength:4)
-            Text(item.displayKey).font(.system(size:13,weight:.semibold)).foregroundStyle(on ? Color.litInk : .ink).lineLimit(1).minimumScaleFactor(0.85).truncationMode(.middle)
+            Text(verbatim:LocaleSettings.label(item.displayKey)).font(.system(size:13,weight:.semibold)).foregroundStyle(on ? Color.litInk : .ink).lineLimit(1).minimumScaleFactor(0.85).truncationMode(.middle)
             Group {
                 if editing || both { Text(" ") }
                 else if value == .failure && !first && store.control(item) == .run {

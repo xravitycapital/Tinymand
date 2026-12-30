@@ -85,12 +85,12 @@ final class StoryTests: XCTestCase {
         let fresh = try script("copy/start.command")
         try FileManager.default.removeItem(at:home.appendingPathComponent(".codex"))
         try codex([(a,"模板",home.path + "/other","vscode",-90_000,600)],[write(a,-3600,home.path + "/other/start.command")])
-        XCTAssertEqual(try search(fresh).evidence,.mentioned)
+        XCTAssertEqual(try search(fresh).evidence,.none)
     }
-    func testFolderLeadNeedsASingleConversation() throws {
+    func testWorkingDirectoryAloneCannotIdentifyAConversation() throws {
         let path = try script("proj/tool.command")
         try codex([(a,"项目",home.path + "/proj","vscode",-600,600)],[],history:false)
-        XCTAssertEqual(try search(path).evidence,.nearby)
+        XCTAssertEqual(try search(path).evidence,.none)
         try FileManager.default.removeItem(at:home.appendingPathComponent(".codex"))
         try codex([(a,"项目",home.path + "/proj","vscode",-600,600),(b,"项目二",home.path + "/proj","vscode",-600,600)],[],history:false)
         XCTAssertEqual(try search(path).evidence,.none)
@@ -118,9 +118,9 @@ final class StoryTests: XCTestCase {
         // The desktop app's title wins, and a helper's file still belongs to the main conversation.
         _ = try put("Library/Application Support/Claude/claude-code-sessions/x/s.json",json(["cliSessionId":a,"title":"看板二期"]))
         let other = try script("app/同步.command")
-        _ = try put(folder + a + "/subagents/agent-1.jsonl",json(["type":"assistant","timestamp":stamp(),"message":["role":"assistant","content":[["type":"tool_use","name":"Bash","input":["command":"cat > 同步.command <<EOF"]]]]]))
+        _ = try put(folder + a + "/subagents/agent-1.jsonl",json(["type":"assistant","timestamp":stamp(),"message":["role":"assistant","content":[["type":"tool_use","name":"Bash","input":["command":"cat > \(other) <<EOF"]]]]]))
         past = try search(other)
-        XCTAssertEqual(past.thread,a); XCTAssertEqual(past.title,"看板二期"); XCTAssertEqual(past.evidence,.created)
+        XCTAssertEqual(past.thread,a); XCTAssertEqual(past.title,"看板二期"); XCTAssertEqual(past.evidence,.changed)
     }
     func testCursorAndOpenCode() throws {
         let one = try script("c/one.command"), two = try script("o/two.command")
@@ -137,7 +137,8 @@ final class StoryTests: XCTestCase {
         ])
         let past = try search(two)
         XCTAssertEqual(past.source,"OpenCode"); XCTAssertEqual(past.title,"Local launcher"); XCTAssertEqual(past.ask,"Please add a launch script"); XCTAssertEqual(past.evidence,.created)
-        XCTAssertNil({ var t = Tool(path:two); t.learn(past,about:two); return t.conversation(two) }())
+        var t = Tool(path:two); t.learn(past,about:two)
+        XCTAssertEqual(t.conversation(two)?.client,Conversation.Client.openCode)
     }
     func testUsersOwnLinkWinsAndRecordsStayUntouched() throws {
         let path = try script("work/mine.command")

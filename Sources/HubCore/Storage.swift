@@ -90,6 +90,8 @@ public struct Library: Sendable {
     }
     public func save(_ value: Catalog) throws {
         var updated = value
+        // Automatically matched history belongs to the running app only.
+        for i in updated.items.indices { updated.items[i].background = nil }
         if value.version == 1 && FileManager.default.fileExists(atPath:catalog.path) {
             let backup = folder.appendingPathComponent("catalog.before-v2.json")
             if !FileManager.default.fileExists(atPath:backup.path) { try FileManager.default.copyItem(at:catalog,to:backup) }

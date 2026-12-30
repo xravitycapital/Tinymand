@@ -47,13 +47,16 @@ struct Onboarding:View {
             HStack { Wordmark(); Spacer(); LanguagePicker(compact:true).labelsHidden() }
             Text(L("把第一个工具放上遥控器")).font(.title3.bold()).fixedSize(horizontal:false,vertical:true)
             Text(L("找到后先核对文件，确认不会运行它。")).foregroundStyle(Color.muted)
+            Button { store.findProjects() } label: {
+                Label(L("发现 AI 工具"),systemImage:"sparkles").frame(maxWidth:.infinity)
+            }.buttonStyle(ActionStyle())
             Button {
                 let picker = NSOpenPanel()
                 picker.canChooseDirectories = true
                 picker.canChooseFiles = false
                 picker.prompt = L("选择项目文件夹")
                 if store.ask(picker.runModal) == .OK, let folder = picker.url { store.completeWelcome(folder:folder) }
-            } label: { Label(L("选择项目文件夹"),systemImage:"folder").frame(maxWidth:.infinity) }.buttonStyle(ActionStyle())
+            } label: { Label(L("选择项目文件夹"),systemImage:"folder").frame(maxWidth:.infinity) }.buttonStyle(ActionStyle(primary:false))
             Text(L("只在所选文件夹查找，以后有新脚本时提醒。可在设置中关闭。")).font(.callout).foregroundStyle(Color.muted)
             Button { store.completeWelcome(auto:true) } label: {
                 Label(L("自动查找一次"),systemImage:"magnifyingglass").frame(maxWidth:.infinity)

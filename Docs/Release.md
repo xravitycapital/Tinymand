@@ -1,20 +1,24 @@
-# 小令 Tinymand · 1.2.1
+# 小令 Tinymand · 1.3.0
 
 小令，Mac 菜单栏遥控器。
 
 Tinymand. Tiny commands, one tap.
 
-构建 121 · MIT · [Apple 芯片版 DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.2.1/Tinymand-1.2.1-arm64.dmg) · [安装说明](Install.md) · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.2.1)
+构建 130 · MIT · [Apple 芯片版 DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.3.0/Tinymand-1.3.0-arm64.dmg) · [安装说明](Install.md) · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.3.0)
 
-本次 1.2.1 新增系统语言匹配和手动选择，共 34 种界面语言。部分译文由机器辅助生成，欢迎[反馈翻译问题](https://github.com/xravitycapital/Tinymand/issues/new/choose)。[语言列表](Languages.md)。Apple 芯片版已使用 Developer ID 签名并通过 Apple 公证。支持 macOS 15 及以上。原有版本和下载保留。
+## Mac 1.3.0 · 发现 AI 工具
 
-- 第一次使用可选择一个项目文件夹、只查找一次、直接选文件或跳过。老用户沿用原设置。
-- Codex 和 Claude 可登记本机网页、健康检查、输出位置及建议空间。用户先预览确认。再次确认时列出可识别的变化。
-- 遥控器增加最近使用、跨页拖拽排序。独立的关闭操作需要确认。
-- 管理中心支持手动备份、预览恢复和批量修复移位脚本。恢复配置不带信任或脚本。
-- 支持日期文件名、长任务通知和手动检查更新。顺序工作流可启动服务、核验归属并等待就绪。
+- 在首次引导、管理中心或星芒右键菜单选择「发现 AI 工具」。可扫描一次、监控所选项目或重新扫描。支持停止、查看新增统计和查看跳过位置。可另开只显示数量的通知。
+- 默认发现 .command。项目可以额外勾选 .sh、.zsh、.bash。识别安全的标题声明与用途线索。工具仍需核对，发现和关联都不会运行脚本。
+- 支持 Codex、Claude Code、DeepSeek Harness、Cursor 和 OpenCode 本机记录。新范围默认关闭，需二次确认。自动匹配结果只在内存保留，手动关联优先。旧版自动匹配用户升级后需重新同意。
+- 星芒右键可切换 [34 种语言](Languages.md)。可在设置修复图标或保留 Dock 入口。重复启动会唤回已运行的窗口。资料库保留原工具、按键、确认和工作空间。
+- 支持 Apple 芯片和 macOS 15 及以上，Developer ID 签名并通过 Apple 公证。Windows 0.2.0 [单独发行](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.2.0)。[平台功能对照](Discovery.md)
 
-Version 1.2.1 adds 34 interface options, system matching and manual language selection. Additional translations are machine-assisted. It includes one-tap local pages, scoped onboarding, assistant registration, change summaries, recent tools, cross-page ordering, manual backups, project repair, variable outputs, optional completion notices, service-aware workflows and manual update checks. A free, Apple-notarized disk image is available for Apple silicon on macOS 15 and later. Intel users can build the MIT-licensed source locally.
+## Mac 1.3.0 · Find AI tools
+
+Pick local projects during setup, from the management window or by right-clicking the menu bar star. Scan once, watch, rescan or cancel. Opt into extra shell extensions and count-only alerts. Discovery never runs or approves scripts. Local history matching adds archived Codex sessions and compressed DeepSeek Harness records. Expanded access requires confirmation again. Automatic matches stay in memory. Manual links take precedence.
+
+Right-click the star to switch among 34 languages, or use Settings to restore the menu bar icon and keep Tinymand in the Dock. Some translations are machine-assisted. The Apple silicon release is Developer ID signed and notarized for macOS 15+. Intel users can build the MIT source.
 
 ## 安装与升级核对
 

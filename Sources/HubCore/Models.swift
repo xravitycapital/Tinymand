@@ -106,6 +106,10 @@ public struct Catalog: Codable, Sendable {
     public var shortcut = false
     /// Whether local assistant records may be read. Nil until the user has been asked.
     public var readChats: Bool?
+    public var expandedLookup: Bool?
+    public var arrivalAlerts: Bool?
+    public var shellRoots: [String]?
+    public var pausedRoots: [String]?
     /// Tools that turned up by themselves, oldest first, until the user has looked at them.
     public var arrivals: [UUID]?
     public init() {}
@@ -187,6 +191,16 @@ public enum Suggestions {
             item.title = DisplayNames.cleaned(item.title)
             if let script = try? Script.read(path) {
                 if script.interactive { item.mode = .terminal }
+                let beginning = String(decoding:script.source.utf8.prefix(65536),as:UTF8.self)
+                if let title = Script.declaredTitle(beginning) { item.title = title }
+                if item.category == "其他", let action = Clue.read(beginning).first {
+                    switch action.kind {
+                    case .assistant, .model: item.category = "AI 服务"
+                    case .node, .python, .update, .container: item.category = "开发工具"
+                    case .network, .copy, .install, .start, .stop: item.category = "系统维护"
+                    default: break
+                    }
+                }
                 item.note = script.summary
             }
             return item

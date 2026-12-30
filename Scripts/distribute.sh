@@ -9,6 +9,8 @@ case "$mode" in
   *) echo "Usage: Scripts/distribute.sh [--local|--sign|--notarize] [output-directory]" >&2; exit 2 ;;
 esac
 if [[ "$mode" == --notarize ]]; then
+    export TINYMAND_ZSTD_PREFIX="${TINYMAND_ZSTD_PREFIX:-$PWD/.build/zstd-macos15}"
+    [[ -f "$TINYMAND_ZSTD_PREFIX/lib/libzstd.a" && -f "$TINYMAND_ZSTD_PREFIX/include/zstd.h" ]] || { echo "Run Scripts/prepare-zstd.sh before distributing."; exit 2; }
     : "${TINYMAND_NOTARY_PROFILE:?Set a notarytool keychain profile name}"
 fi
 version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)

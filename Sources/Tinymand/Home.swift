@@ -36,7 +36,7 @@ struct Sidebar: View {
     }
     private func foot(_ icon: String,_ text: String,_ act: @escaping () -> Void) -> some View {
         Button(action:act) {
-            HStack(spacing:10) { Image(systemName:icon).frame(width:20).foregroundStyle(Color.muted); Text(text); Spacer(minLength:0) }.frame(height:30).contentShape(Rectangle())
+            HStack(spacing:10) { Image(systemName:icon).frame(width:20).foregroundStyle(Color.muted); Text(text).lineLimit(2).minimumScaleFactor(0.85); Spacer(minLength:0) }.frame(minHeight:30).contentShape(Rectangle())
         }
     }
     var body: some View {
@@ -62,6 +62,7 @@ struct Sidebar: View {
             }.scrollIndicators(.hidden)
             VStack(spacing:0) {
                 // Nothing is checked on a clock, so the last time is worth showing.
+                foot("sparkles",L("发现 AI 工具")) { store.findProjects() }.disabled(store.sweepTask != nil || store.working)
                 foot("arrow.clockwise",L("刷新运行状态")) { store.refreshStatus() }.disabled(store.manualRefresh)
                     .help(store.checkedAt.map { L("上次检查：%@",$0.formatted(.dateTime.hour().minute())) } ?? L("刷新运行状态"))
                 foot("clock.arrow.circlepath",L("运行历史")) { store.sheet = .history }
@@ -253,11 +254,12 @@ struct AddMenu: View {
             Button(L("分享工具包…")) { store.present(.exportKit(nil)) }
             Button(L("导入工具包…")) { store.openKitPicker() }
             Divider()
+            Button(L("发现 AI 工具")) { store.findProjects() }.disabled(store.sweepTask != nil || store.working)
             Button(L("选择文件或应用…")) { store.pickFiles() }
             Button(L("自动查找工具")) { store.startSweep() }.disabled(store.sweepTask != nil || store.working)
             Button(L("把几个步骤连起来…")) { store.sheet = .flow(Tool.workflow("",steps:[],category:L("工作流"))) }
             Divider()
-            Button(store.data.roots.isEmpty ? L("自动查找指定文件夹…") : L("再查一遍指定文件夹")) { store.scan() }.disabled(store.working)
+            Button(L("重新扫描")) { store.scan() }.disabled(store.working || store.sweepTask != nil)
             Menu(L("导入与导出")) {
                 Button(L("导入工具清单…")) { store.loadFile(manifest:true) }
                 Button(L("导入按键布局…")) { store.loadFile(manifest:false) }
@@ -281,7 +283,7 @@ struct ToolRow: View {
         HStack(spacing:12) {
             Glyph(item:item,size:32,on:store.live(item).active)
             VStack(alignment:.leading,spacing:3) {
-                Text(item.title).font(.system(size:13.5,weight:.medium)).lineLimit(1).truncationMode(.middle)
+                Text(verbatim:LocaleSettings.label(item.title)).font(.system(size:13.5,weight:.medium)).lineLimit(1).truncationMode(.middle)
                 if store.scope == .modes {
                     let kind = store.facts[item.id]?.advice ?? .unknown
                     HStack(spacing:7) {

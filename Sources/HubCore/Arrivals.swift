@@ -42,17 +42,20 @@ public final class FolderWatch: @unchecked Sendable {
 /// Tools that appeared by themselves and that the user has not looked at yet.
 public enum Arrivals {
     /// Places where assistants keep test data and build leftovers. A tool made for the user is never there.
-    private static let scraps: Set<String> = ["tests","fixtures","__tests__","testdata","build",".build"]
+    static let scraps: Set<String> = ["dist","tests","fixtures","__tests__","testdata","build",".build"]
     public static func skipped(_ home: String) -> [String] {
         ["Library",".Trash",".codex",".claude",".cache",".npm",".cargo",".local"].map { home + "/" + $0 }
     }
     /// The same rules as the first search: an ordinary file of this user, outside packages and hidden folders.
-    public static func accepts(_ path: String, under roots: [String]) -> Bool {
-        guard let root = roots.first(where:{ path.hasPrefix($0 + "/") }) else { return false }
+    public static func accepts(_ path: String, under roots: [String], shells:[String] = []) -> Bool {
+        guard let root = roots.filter({ path.hasPrefix($0 + "/") }).max(by:{ $0.count < $1.count }) else { return false }
         let parts = path.dropFirst(root.count + 1).split(separator:"/").map(String.init)
-        guard let name = parts.last, name.lowercased().hasSuffix(".command"), !parts.contains(where:{ $0.hasPrefix(".") }),
+        guard let name = parts.last, name.lowercased().hasSuffix(".command") ||
+              (shells.contains(root) && Script.extensions.contains((name as NSString).pathExtension.lowercased())), !parts.contains(where:{ $0.hasPrefix(".") }),
               !parts.dropLast().contains(where:{ DiskSweep.passes($0) == false || scraps.contains($0.lowercased()) }) else { return false }
-        return DiskSweep.ordinary(path)
+        let real = URL(fileURLWithPath:path).resolvingSymlinksInPath().path
+        let base = URL(fileURLWithPath:root).resolvingSymlinksInPath().path
+        return real == base + "/" + parts.joined(separator:"/") && DiskSweep.ordinary(path)
     }
 }
 public extension Catalog {

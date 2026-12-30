@@ -35,7 +35,7 @@ enum SectionID: Hashable {
     }
 }
 enum Panel: Identifiable {
-    case maintenance
+    case maintenance, projects
     case flow(Tool), target(Tool), layout(HubCore.Layout), input(Tool, NamePrompt)
     case space(Workspace?), exportKit(UUID?), importKit(ToolKit)
     case fix(Tool,HubCore.Record), diagnosis(Tool,Readiness,PageIssue?)
@@ -49,6 +49,7 @@ enum Panel: Identifiable {
     }
     var id: String {
         switch self {
+        case .projects: "projects"
         case .maintenance: "maintenance"
         case .input(let t,_): "input-" + t.id.uuidString
         case .target(let t): "target-" + t.id.uuidString
@@ -78,6 +79,7 @@ final class Store: ObservableObject {
     @Published var loadingKit = false
     @Published var discovery: DiscoveryStatus?
     var sweepTask: Task<Void,Never>?
+    var sweepID = UUID()
     @Published var modeFilter: ModeAdvice?
     var quietCount: Int { data.items.filter { !$0.isArchived && $0.mode == .terminal && [.canRunQuietly,.inputForm].contains(facts[$0.id]?.advice) }.count }
     @Published var order: ToolOrder = .normal
@@ -86,7 +88,9 @@ final class Store: ObservableObject {
     /// Conversation lookup. Tests replace the tracer, so real records are never read there.
     var tracer: Tracer
     let assistants: [String]
+    let projectRoots:AssistantProjects
     var traceTask: Task<Void,Never>?
+    var traceToken = UUID()
     @Published var tracing = Set<UUID>()
     @Published var selected: UUID?
     @Published var scope: SectionID = .all
@@ -124,6 +128,7 @@ final class Store: ObservableObject {
     @Published var online = Set<UUID>()
     @Published var terminals: [UUID:TerminalTask] = [:]
     @Published var probed = Set<UUID>()
+    var repairIcon: (() -> Void)?
     var openRemote: (() -> Void)?
     var closeRemote: (() -> Void)?
     var toggleRemote: (() -> Void)?
@@ -141,6 +146,7 @@ final class Store: ObservableObject {
     /// Tells the menu-bar icon whether something new is waiting.
     var badge: ((Bool) -> Void)?
     var watchers = [FolderWatch]()
+    var watchToken = UUID()
     let surface = SystemSurface()
     @Published var changed = Set<UUID>()
     @Published var focusRequest = 0
@@ -148,7 +154,6 @@ final class Store: ObservableObject {
     let library: Library
     let refreshEnabled: Bool
     private let runner = ManagedRunner()
-    private let provider: any DiscoveryProvider = CommandFolders()
     private(set) var writable = true
     var libraryRevision = UUID()
     @Published var manualRefresh = false
@@ -177,8 +182,12 @@ final class Store: ObservableObject {
     init(library: Library = Library(), refreshEnabled:Bool = true, tracer: Tracer? = nil, watchHome: String = NSHomeDirectory()) {
         self.watchHome = watchHome
         self.refreshEnabled = refreshEnabled
-        self.tracer = tracer ?? (refreshEnabled ? Tracer() : Tracer(records:[]))
-        assistants = self.tracer.available
+        let home = URL(fileURLWithPath:watchHome)
+        let env = tracer == nil && refreshEnabled && watchHome == NSHomeDirectory() ? ProcessInfo.processInfo.environment : [:]
+        projectRoots = AssistantProjects(home:home,environment:env)
+        self.tracer = tracer ?? (refreshEnabled ? Tracer(home:home,environment:env) : Tracer(records:[]))
+        // Do not even check the presence of chat databases before permission.
+        assistants = tracer?.available ?? Conversation.Client.allCases.map(\.rawValue)
         self.library = library
         changes = objectWillChange.sink { [weak self] _ in self?.answers.removeAll(keepingCapacity:true) }
         let firstLaunch = library.needsInitialDiscovery
@@ -190,6 +199,12 @@ final class Store: ObservableObject {
             return
         }
         data.initializeCounts()
+        let oldAccess = data.readChats == true && data.expandedLookup != true
+        if oldAccess { data.readChats = nil }
+        if oldAccess || data.items.contains(where:{ $0.background != nil }) {
+            for i in data.items.indices { data.items[i].background = nil }
+            if refreshEnabled { save() }
+        }
         guard refreshEnabled else { return }
         if firstLaunch {
             data.watchHomeFolder = false
@@ -204,7 +219,7 @@ final class Store: ObservableObject {
         if data.shortcut { DispatchQueue.main.async { self.setShortcut(true) } }
         startWatching()
         surface.publish(self)
-        if !firstLaunch && data.monitor && !data.roots.isEmpty { scan() }
+        if !firstLaunch && data.monitor && !data.roots.isEmpty { scan(atLaunch:true) }
     }
     /// The state is looked at when the user opens the pad or the window, asks for it, or has just done something.
     func look() {
@@ -402,25 +417,15 @@ final class Store: ObservableObject {
             guard !entries.isEmpty else { return }
             let n = data.welcome(entries.map(\.1)).count
             if save() { for url in Set(entries.map(\.0)) { try FileManager.default.removeItem(at:url) } }
-            if n > 0 { refreshFacts(); status = L("新增 %@ 个工具", "\(n)") }
+            if n > 0 { notifyArrival(n); refreshFacts(); status = L("新增 %@ 个工具", "\(n)") }
         } catch { status = L("暂时收不到助手添加的工具") }
     }
-    func scan() {
+    func scan(atLaunch:Bool = false) {
         guard !working, sweepTask == nil else { return }
         receive()
-        guard !data.roots.isEmpty else { addFolder(); return }
-        working = true
-        let roots = data.roots
-        let blocked = Set(data.ignored + data.items.flatMap(\.files))
-        let source = provider
-        Task {
-            let result = await Task.detached(priority:.utility) { source.scan(roots: roots, excluding: blocked) }.value
-            working = false
-            guard roots == data.roots else { if !data.roots.isEmpty { scan() }; return }
-            let n = data.insert(result.tools)
-            status = L("新增 %@ 个工具", "\(n)") + (result.limited ? L(" · 文件太多，没有找完") : result.skipped > 0 ? L(" · 跳过 %@ 项", "\(result.skipped)") : L(" · 查找完成"))
-            if n > 0 { save(); refreshFacts() }
-        }
+        let paths = data.roots
+        guard !paths.isEmpty else { if !atLaunch { findProjects() }; return }
+        startSweep(roots:paths.map { URL(fileURLWithPath:$0) },scoped:true,shells:Set(data.shellRoots ?? []),atLaunch:atLaunch)
     }
     func addFolder() {
         let panel = NSOpenPanel()
@@ -428,8 +433,7 @@ final class Store: ObservableObject {
         panel.prompt = L("在这里查找")
         panel.message = L("选择放工具的文件夹，以后会自动找出里面的 .command。请选具体的项目文件夹。")
         if panel.runModal() == .OK {
-            for url in panel.urls where !data.roots.contains(url.path) { data.roots.append(url.path) }
-            save(); startWatching(); scan()
+            discoverProjects(panel.urls.map { $0.standardizedFileURL.path },watch:true)
         }
     }
     func pickFiles(toPad: Bool = false) {
