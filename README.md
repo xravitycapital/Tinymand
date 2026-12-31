@@ -11,6 +11,10 @@
 | **Mac 1.3.0**<br>Apple 芯片 · Apple silicon · macOS 15+ | **[↓ Mac DMG · 5.7 MB](https://github.com/xravitycapital/Tinymand/releases/download/v1.3.0/Tinymand-1.3.0-arm64.dmg)** | 已签名并通过 Apple 公证 · Signed and notarized<br>[安装指南 · Install](Docs/Install.md) · [Intel Mac](#build) |
 | **Windows 0.2.0**<br>Windows 11 x64 · 34 种界面语言 | **[↓ Windows ZIP · 76.7 MB](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/download/v0.2.0/Tinymand-0.2.0-Windows-x64.zip)** | 便携版，未签名 · Portable, unsigned · 34 languages<br>[安装指南 · Install](https://xravity.xyz/tinymand/#windows) · [SHA-256](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.2.0) |
 
+**[Mac 和 Windows 共同讨论区 · Community for Mac & Windows](https://github.com/xravitycapital/Tinymand/discussions)**<br>
+分享你用 AI 做的小工具，或说说你想省下哪一步。提问时请注明 Mac 或 Windows。<br>
+Share a tool you built with AI, ask for help, or tell us what you'd like to automate. Please mention your platform.
+
 **34 种界面语言 · 34 interface options** · [语言列表与切换方法 / Language guide](Docs/Languages.md)
 
 首次使用自动匹配系统语言。Mac 右键点击菜单栏星芒，Windows 右键点击托盘星芒，选择 **Language**。用户工具、文件名和脚本内容保持原样。
