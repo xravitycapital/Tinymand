@@ -1,0 +1,8 @@
+﻿小令 Tinymand · 文件分类整理 / Sort copies
+文件数 / Files  5
+
+Sorted/Documents/01-notes.txt
+Sorted/Documents/02-plan.md
+Sorted/Pictures/05-weekly.png
+Sorted/Tables/03-fares.csv
+Sorted/Tables/04-lunch.csv

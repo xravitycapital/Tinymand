@@ -1,0 +1,112 @@
+小令 Tinymand   /   下载文件分类   /   File Sort
+Mac 1.4.0   ·   Windows 0.3.0                            English below
+
+01   先试一遍
+
+解压整个 ZIP，双击 START.html。页面里有五个虚构文件。
+结果应该是文档 2 份、图片 1 份、表格 2 份。点「试试 CSV → 报表」，看看表格去了哪里。
+点「选择文件」可以多选你下载的文件。先预览，再点「下载分类副本 ZIP」。
+浏览器会下载 Sorted.zip。它只包含这次选中的受支持文件的副本和一份清单，不会移动原件。
+如果你只想试一次，到这里就够了。无需安装软件。
+
+02   用 AI 改成自己的分类工具
+
+在「用 AI 做成自己的工具」里写下你的想法。比如，所有 CSV 放报表里，PNG 放截图里。
+点「生成给 AI 的提示词」，核对后复制到你常用的 AI 助手。不要上传真实文件。
+把 AI 给出的纯文本规则贴回页面，点「预览分类」。你也可以直接试下列两行。
+
+csv=报表
+png=截图
+
+一行一条。左边写受支持的扩展名，不带点，同类型只写一次。
+右边是一个文件夹名，最多 24 个字符。使用汉字、假名、韩文字母、英文字母、数字、空格、下划线或短横线。
+不要写路径、命令或代码。规则仅按扩展名判断，不能从文件内容分辨发票或合同。
+没有写规则的类型走默认分类。以 # 开头的行不生效。
+
+预览满意后，点「保存 rules.txt」。如要在小令中使用，备份原规则，再用下载的文件替换
+FileSort 里的 rules.txt，确保名称正确。只改规则无需修改脚本。原分类文件夹里的副本会保留。
+另一种试法是将 Try 里的 rules.txt 复制到 FileSort 中，替换原规则，然后点小令按键。
+恢复默认时，在页面点「恢复默认规则」。脚本使用的 rules.txt 清空后另存为 UTF-8 文本即可。
+
+03   在小令里加一个按键
+
+1. 把解压后的 FileSort 整个文件夹放在希望长期使用的位置，保持各文件相对位置。
+   小令星芒 → 导入工具包 → FileSort.tinymandkit。导入只创建未确认的按键。
+2. 选择同一文件夹里的脚本。Mac 选 FileSort.sh，Windows 选 FileSort.ps1。
+   如果已经直接添加了这个脚本，编辑原工具即可，不必再导入一次。
+3. 在管理中心编辑「文件分类整理」，保持后台模式。
+   Mac 在「结果位置」选择 Reports，勾选「文件名每次不同，由工具报告结果」。
+   Windows 在「结果文件或目录」选择 Reports 目录，勾选「文件名每次不同，由脚本报告结果」。
+   这个选项也可以接收固定文件名 index.txt。保存、看懂并确认后，再点「运行」。
+4. 打开 Reports/Sorted 查看分类副本。Reports/index.txt 列出本次输入对应的副本。
+   再跑一次不重复复制相同的文件。试把 Try/06-extra.txt 复制进 Input，再跑一次，
+   清单应该从 5 条变为 6 条。小令的结果状态对应 index.txt，不代表每个副本都发生了变化。
+
+04   换成自己的文件
+
+先把 Input 里的样例移出，再把下载文件的副本放进去。脚本只看 Input 的第一层，
+不会扫描系统下载目录、个人资料库或子目录，不会联网。不会主动删除任何原件。
+同名且内容一样时复用副本。同名但内容不同时加 (2)、(3) 等序号。最多保留 100 个同名版本。
+已生成的旧副本不会因移出输入文件或修改规则而消失。清单有变化时旧版保存在 Reports/History。
+请使用自己控制的本地目录。没有复制成功时请检查空间、权限、文件名和链接，处理后重试。
+若复制中途失败，已完成的副本可能仍在。不要把输入、清单或整理后的真实文件发到社区。
+
+默认分类，最多 100 个文件，合计不超过 50 MiB
+Documents   txt md pdf rtf doc docx ppt pptx pages key
+Tables      csv tsv xls xlsx numbers
+Pictures    jpg jpeg png gif heic webp tif tiff bmp
+Media       m4a mp3 wav mp4 mov m4v
+Archives    zip 7z tar gz
+
+只按扩展名分类，不保证文件内容安全。不要打开来历不明的附件。
+Mac 脚本用系统 Ruby，Windows 脚本用 Windows PowerShell。示例脚本未签名。
+如果系统阻止运行，请保留系统保护，使用 START.html 手动整理。
+
+05   分享你的改法，或者请大家帮你做工具
+
+先用虚构文件验证。点「生成分享帖」，补上预期和实际结果，只分享规则和说明。
+想做别的工具？点「做别的工具」，填三句话，生成给 AI 的需求或社区求助帖。
+请自己检查和发布。页面不发送消息，不读取剪贴板，不会把真实文件名写进草稿。
+打开社区链接时才会访问 GitHub。不要提供账号、密钥、个人路径或原始业务数据。
+
+────────────────────────────────────────────
+English   /   Sort copies of your downloads
+
+1. Extract the entire folder and open START.html. Choose English. Five sample files
+   produce three folders. Click Try CSV → Reports, or pick your own files.
+   Save sorted ZIP downloads copies of supported files and index.txt. Your
+   originals stay put. The browser never scans Downloads or edits the Input folder.
+
+2. Make it yours. Describe a change, draft an AI prompt, review it and paste it into
+   an assistant you trust. No real files are needed. Paste plain rules back, e.g.
+
+csv=Reports
+png=Screenshots
+
+   Choose Preview. No code is executed from this field. One extension per line,
+   no dots or paths. Use only the types listed above. Folder names are up to 24
+   characters, with A–Z, a–z, CJK letters, digits, spaces, _ or -. Use plain UTF-8.
+   Save rules.txt, back up your original and replace it in the FileSort folder.
+   An empty rules.txt restores script defaults. Lines starting with # are ignored.
+
+3. To use the key, import FileSort.tinymandkit from the Tinymand star.
+   Bind FileSort.sh on Mac or FileSort.ps1 on Windows. Edit the tool in the
+   management window. Keep background mode, select Reports as the output folder
+   and enable the file name report option. Review the script before approving it.
+   Click Run. Check Reports/Sorted and Reports/index.txt. Repeating a run reuses
+   unchanged copies. Copy Try/06-extra.txt into Input to see a sixth file.
+
+4. Move sample files out of Input before adding copies of yours. Only the top level
+   is checked, up to 100 supported files and 50 MiB. Same name, different contents
+   creates a numbered copy. Old copies remain. Earlier indexes go to Reports/History.
+   A partial copy can remain after an interruption. The key tracks the index only.
+   Scripts use system Ruby on Mac or Windows PowerShell. These example scripts are
+   unsigned. If blocked, keep security enabled and use START.html manually instead.
+
+5. Draft a community post to share only your rules and fictional examples, or choose
+   New idea to turn a problem into an AI brief or tool request. No AI or posting
+   happens automatically. Review all text before sharing. The page is offline until
+   you choose an external link. Never share private paths, data or credentials.
+
+https://xravity.xyz/tinymand/
+https://github.com/xravitycapital/Tinymand/discussions

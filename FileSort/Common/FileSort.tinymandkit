@@ -1,0 +1,24 @@
+{
+  "format": "taprow.kit",
+  "version": 1,
+  "name": "文件分类整理 · Sort copies",
+  "about": "只读 Input 里的常见文件，分类复制到 Reports/Sorted。保留原件。 / Sort copies into Reports/Sorted. Keep originals.",
+  "layout": {
+    "format": "taprow.layout",
+    "version": 1,
+    "keys": [
+      {
+        "id": "key-1",
+        "title": "文件分类整理",
+        "kind": "script",
+        "mode": "managed",
+        "category": "Everyday",
+        "favorite": true,
+        "symbol": "folder",
+        "target": "key-1.target",
+        "steps": []
+      }
+    ]
+  },
+  "scripts": {}
+}

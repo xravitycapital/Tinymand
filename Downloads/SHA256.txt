@@ -1,0 +1,2 @@
+12a2aa5316b46364fce3b620a67546bf6573bfdafee8326dcaf7a4dc1bf6f7a2  Tinymand-FileSort-Mac.zip
+9da78a612a08859a6453939e475ca33c7f1d365defa669b82e29997e286c0a39  Tinymand-FileSort-Windows.zip

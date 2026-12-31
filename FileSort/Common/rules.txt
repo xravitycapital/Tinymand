@@ -1,0 +1,4 @@
+# 自定义分类。示例规则前面的 # 表示不启用。
+# Optional rules. Remove the leading # to use an example.
+# csv=报表
+# pdf=Invoices
