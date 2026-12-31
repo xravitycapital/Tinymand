@@ -27,6 +27,7 @@ extension Store {
         memory.forget()
         changed = []; observations = [:]; probed = []; online = []
         pageIssues = [:]; webOwners = [:]; facts = [:]
+        maker = MakerDraft()
         runStarts = [:]; completedResult = nil; trouble = nil; discovery = nil
         sheet = nil
         navigate(.pending)

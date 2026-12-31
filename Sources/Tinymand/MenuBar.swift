@@ -163,6 +163,7 @@ final class PadPanel: NSPanel {
         let menu = NSMenu()
         func add(_ title: String, _ action: Selector) { let row = menu.addItem(withTitle:title,action:action,keyEquivalent:""); row.target = self }
         add(L("管理中心"),#selector(library))
+        add(L("做别的工具"),#selector(createTool))
         add(L("发现 AI 工具"),#selector(projects))
         add(L(store.sweepTask == nil ? "重新扫描" : "停止查找"),#selector(rescan))
         menu.addItem(.separator())
@@ -189,6 +190,7 @@ final class PadPanel: NSPanel {
     @objc private func changeLanguage(_ sender:NSMenuItem) {
         if let code = sender.representedObject as? String { store.selectLanguage(code) }
     }
+    @objc private func createTool() { store.makeTool() }
     @objc private func projects() { store.findProjects() }
     @objc private func rescan() {
         if let task = store.sweepTask { task.cancel() }

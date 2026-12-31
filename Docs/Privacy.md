@@ -1,6 +1,19 @@
-# 小令 Tinymand 1.2 · 数据与权限
+# 小令 Tinymand 1.5 · 数据与权限
 
 小令无账号体系、广告、遥测或云同步。运行脚本和打开应用会使用当前用户的权限。工具本身可能联网或读写文件。请先检查目标和它的依赖。
+
+## 做别的工具和公开分享
+
+- 需求和提示词只在当前会话中生成。点击复制会写入系统剪贴板，其他设备或剪贴板管理软件可能同步它。由用户决定是否粘贴给 Codex 或 Claude。试运行会实际执行脚本，遵循现有权限、输出和历史设置。
+- 本机历史会保存经过审核的脚本与执行配置指纹，用于核对测试版本。手动配置备份与工具包不携带该凭据。
+- 社区预览默认仅使用你新填的公开标题和虚构例子，另含平台、已试用说明。不会自动附带私人需求、聊天、路径、输出或运行 ID。可自行选择附上已测试的脚本源码。自动检查不能识别全部敏感内容，发布前务必逐项核对。
+- 选择浏览器时，正文写入剪贴板，标题和足够短且不含源码的介绍可能写入 GitHub 网址及浏览器历史。源码不会放入网址。打开网页还没有完成发布。
+- 主动连接 GitHub CLI 才查询 GitHub 账号。选择公开发布后会重新核验账号和脚本，再通过 [GitHub Discussions API](https://docs.github.com/en/graphql/guides/using-the-graphql-api-for-discussions) 将预览中的内容发布到固定的公开讨论区。凭据由本机 [GitHub CLI](https://cli.github.com/manual/gh_api) 管理。小令不保存访问令牌。收到明确回执才会显示已发布。公开的内容可能被他人复制。
+- 浏览器和助手使用各自的服务条款和隐私政策。日常本地使用无需登录 GitHub。
+
+Maker drafts stay in the current session. Copying writes to the system clipboard. Testing runs the script for real. History records a local review fingerprint. A public post contains the title and example you enter explicitly, the platform, the test note and optionally the reviewed script. Short descriptions may appear in a GitHub URL and browser history. Script text stays out of URLs. Opening a browser does not confirm publication. Direct posting uses the selected local GitHub CLI account and the GitHub Discussions API. Review all public text and opt-in code for secrets.
+
+## 本机数据
 
 | 数据 | 处理位置与控制方式 |
 | --- | --- |

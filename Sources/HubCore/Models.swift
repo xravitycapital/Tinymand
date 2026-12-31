@@ -75,6 +75,7 @@ public struct Record: Identifiable, Codable, Sendable {
     public var title: String
     public var date = Date()
     public var startedAt: Date?
+    public var testStamp: String?
     public var runFile: RunFile?
     public var action: Action
     public var result: String

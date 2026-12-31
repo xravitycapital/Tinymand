@@ -8,8 +8,8 @@
 
 | 平台 · Platform | 下载 · Download | 安装与校验 · Setup |
 | --- | --- | --- |
-| **Mac 1.4.0**<br>Apple 芯片 · Apple silicon · macOS 15+ | **[↓ Mac DMG · 5.8 MB](https://github.com/xravitycapital/Tinymand/releases/download/v1.4.0/Tinymand-1.4.0-arm64.dmg)** | 已签名并通过 Apple 公证 · Signed and notarized<br>[安装指南 · Install](Docs/Install.md) · [Intel Mac](#build) |
-| **Windows 0.3.0**<br>Windows 11 x64 · 34 种界面语言 | **[↓ Windows ZIP · 76.7 MB](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/download/v0.3.0/Tinymand-0.3.0-Windows-x64.zip)** | 便携版，未签名 · Portable, unsigned · 34 languages<br>[安装指南 · Install](https://xravity.xyz/tinymand/#windows) · [SHA-256](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.3.0) |
+| **Mac 1.5.0**<br>Apple 芯片 · Apple silicon · macOS 15+ | **[↓ Mac DMG · 6.0 MB](https://github.com/xravitycapital/Tinymand/releases/download/v1.5.0/Tinymand-1.5.0-arm64.dmg)** | 已签名并通过 Apple 公证 · Signed and notarized<br>[安装指南 · Install](Docs/Install.md) · [Intel Mac](#build) |
+| **Windows 0.4.0**<br>Windows 11 x64 · 34 种界面语言 | **[↓ Windows ZIP · 76.8 MB](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/download/v0.4.0/Tinymand-0.4.0-Windows-x64.zip)** | 便携版，未签名 · Portable, unsigned · 34 languages<br>[安装指南 · Install](https://xravity.xyz/tinymand/#windows) · [SHA-256](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.4.0) |
 
 **[Mac 和 Windows 共同讨论区 · Community for Mac & Windows](https://github.com/xravitycapital/Tinymand/discussions)**<br>
 分享你用 AI 做的小工具，或说说你想省下哪一步。提问时请注明 Mac 或 Windows。<br>
@@ -21,6 +21,12 @@ Share a tool you built with AI, ask for help, or tell us what you'd like to auto
 
 Both apps follow your system language by default. Right-click the star in the Mac menu bar or Windows tray and choose **Language**. New translations are machine-assisted. Some messages fall back to English.
 
+**用 AI 做一个自己的工具 · Make a tool**
+
+星芒 → **做别的工具**。说清楚想省哪一步，选择 Codex 或 Claude，复制提示词。拖回做好的脚本或文件夹，审核后用虚构样例试运行。满意后预览公开内容，再分享到社区。源码默认不附带。[三步教程](Docs/Make.md) · [查看界面](Docs/Preview/Make-zh-Hans.png) · [下载文件分类案例](https://github.com/xravitycapital/Tinymand/discussions/3)
+
+Choose **Make a tool** on the pad. Describe a task, copy the prompt into Codex or Claude, then bring the resulting script back for review and a real test. Preview exactly what will go to the community. Use your browser or connect GitHub CLI for direct publishing. Source code is opt-in. [Walkthrough](Docs/Make.md#english) · [Interface](Docs/Preview/Make-en.png)
+
 **上次成功了吗，报表是这次的吗？ · Last run and output**
 
 按键显示上次运行的时间、成败和文件状态。比如周报脚本成功退出，但文件没变，按键会显示「成功」和「文件未更新」。同名文件被覆盖后，旧记录会标明「文件已变」。[看六键遥控器](Docs/Preview/PadReady-zh-Hans.png) · [看运行历史](Docs/Preview/RunHistory-zh-Hans.png)
@@ -29,7 +35,7 @@ Each key shows the last run time and outcome. A separate file label distinguishe
 
 **发现 AI 工具 · Find AI tools**
 
-Mac 1.4.0 和 Windows 0.3.0 可在引导页或管理中心勾选本机项目，扫描一次或监控新脚本。对话匹配默认关闭，需要二次确认。新工具仍需逐个核对。
+Mac 1.5.0 和 Windows 0.4.0 可在引导页或管理中心勾选本机项目，扫描一次或监控新脚本。对话匹配默认关闭，需要二次确认。新工具仍需逐个核对。
 
 Choose **Find AI tools** during setup or in the management window. Select projects to scan once or watch. Discovery never grants permission to run a script. Optional local chat matching requires confirmation. [Platform guide](Docs/Discovery.md)
 
@@ -47,7 +53,7 @@ This repository contains the MIT-licensed Mac source. Windows releases are maint
 ## Mac 版 · Tinymand for Mac
 
 小令，Mac 菜单栏遥控器。无需账号或订阅。<br>
-No account or subscription required. [中文使用手册](Docs/Guide-zh.md) · [Mac 1.4.0 release](https://github.com/xravitycapital/Tinymand/releases/tag/v1.4.0) · [Privacy](Docs/Privacy.md)
+No account or subscription required. [中文使用手册](Docs/Guide-zh.md) · [Mac 1.5.0 release](https://github.com/xravitycapital/Tinymand/releases/tag/v1.5.0) · [Privacy](Docs/Privacy.md)
 
 <table>
 <tr><td width="50%"><img src="Docs/Preview/PadReady-en.png" alt="Open a ready service or stop it separately"></td>
@@ -94,7 +100,7 @@ Scripts/prepare-zstd.sh
 Scripts/package.sh
 ```
 
-If you downloaded the ZIP, extract it and start in the folder containing Package.swift. The result is **dist/Tinymand.app**. Quit the previous version before opening Tinymand. Both versions share the same local library. Move the app to Applications before first use. Open it and click the star in the menu bar. No installation script from the internet, administrator access or reduced macOS security settings are required. The local build is ad hoc signed. The separately distributed [Apple silicon DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.4.0/Tinymand-1.4.0-arm64.dmg) is signed with Developer ID and notarized by Apple.
+If you downloaded the ZIP, extract it and start in the folder containing Package.swift. The result is **dist/Tinymand.app**. Quit the previous version before opening Tinymand. Both versions share the same local library. Move the app to Applications before first use. Open it and click the star in the menu bar. No installation script from the internet, administrator access or reduced macOS security settings are required. The local build is ad hoc signed. The separately distributed [Apple silicon DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.5.0/Tinymand-1.5.0-arm64.dmg) is signed with Developer ID and notarized by Apple.
 
 ### Run the tests
 
@@ -113,14 +119,14 @@ Tests use temporary files, Python 3 and local loopback ports. Use the packaged a
 
 升级时请先退出旧版，再打开小令。资料库位置没有变，已有工具、确认记录和常用按键会沿用。
 
-1. 在苹果菜单的「关于本机」中查看芯片和系统。Apple M 系列芯片、macOS 15 及以上可[直接下载安装包](https://github.com/xravitycapital/Tinymand/releases/download/v1.4.0/Tinymand-1.4.0-arm64.dmg)。Intel Mac 可以[从源码构建](#build)。
+1. 在苹果菜单的「关于本机」中查看芯片和系统。Apple M 系列芯片、macOS 15 及以上可[直接下载安装包](https://github.com/xravitycapital/Tinymand/releases/download/v1.5.0/Tinymand-1.5.0-arm64.dmg)。Intel Mac 可以[从源码构建](#build)。
 2. 打开后点菜单栏星芒图标。首次可选择一个文件夹、自动查找一次、直接添加文件或跳过。确认文件来源后，再按一次才执行。
 3. 点“新建空间”安排一套常用按键。同一排就能“分享工具包”和“导入工具包”。接收方可以选择本机文件，导入不会自动运行。
 4. [中文使用说明](Docs/Guide-zh.md) · [工具包操作指南](Docs/Toolkits.md) · [Codex 与 Claude 登记示例](Docs/AGENTS.md)
 
 ### Local disk image
 
-Run `Scripts/distribute.sh --local` from a clean checkout to create an ad hoc disk image under `dist/1.4.0`. It is for local evaluation only. For a Developer ID build, set `TINYMAND_SIGN_ID` to the certificate hash and use `--sign`. Only `--notarize` uploads the signed disk image to Apple. It requires `TINYMAND_NOTARY_PROFILE` naming a saved notarytool profile. Use a separate empty destination for each build. Never put signing credentials in the repository. See [release checks](Docs/Release.md).
+Run `Scripts/distribute.sh --local` from a clean checkout to create an ad hoc disk image under `dist/1.5.0`. It is for local evaluation only. For a Developer ID build, set `TINYMAND_SIGN_ID` to the certificate hash and use `--sign`. Only `--notarize` uploads the signed disk image to Apple. It requires `TINYMAND_NOTARY_PROFILE` naming a saved notarytool profile. Use a separate empty destination for each build. Never put signing credentials in the repository. See [release checks](Docs/Release.md).
 
 ## Before sharing
 

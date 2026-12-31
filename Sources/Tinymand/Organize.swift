@@ -71,10 +71,10 @@ extension Store {
         refreshFacts()
     }
     func usageDate(_ item:Tool) -> Date? { facts[item.id]?.last(data.usage(item)) ?? data.usage(item).last }
-    func mark(_ item:Tool,_ action:HubCore.Action = .start) {
+    func mark(_ item:Tool,_ action:HubCore.Action = .start,trial:Bool = false) {
         let now = Date()
         if action == .start {
-            runStarts[item.id] = (UUID(),now)
+            runStarts[item.id] = (UUID(),now,trial || currentStep.values.contains(item.id) ? nil : item.makerStamp)
             trackNotification(item)
         }
         data.markUsed(item,action,at:now)

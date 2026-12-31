@@ -122,6 +122,7 @@ struct WorkspaceActions: View {
                     }
                 }.padding(.horizontal,10).frame(height:21)
                 SpaceMenu().padding(.bottom,2)
+                action("wand.and.stars",L("做别的工具"),L("生成提示词")) { store.makeTool() }
                 newSpace
                 share
                 receive

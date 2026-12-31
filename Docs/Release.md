@@ -1,24 +1,25 @@
-# 小令 Tinymand · 1.4.0
+# 小令 Tinymand · 1.5.0
 
 小令，Mac 菜单栏遥控器。
 
 Tinymand. Tiny commands, one tap.
 
-构建 140 · MIT · [Apple 芯片版 DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.4.0/Tinymand-1.4.0-arm64.dmg) · [安装说明](Install.md) · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.4.0)
+构建 150 · MIT · [Apple 芯片版 DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.5.0/Tinymand-1.5.0-arm64.dmg) · [安装说明](Install.md) · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.5.0)
 
-## Mac 1.4.0 和 Windows 0.3.0 · 上次运行与结果
+## Mac 1.5.0 和 Windows 0.4.0 · 做别的工具
 
-- 六键布局不变。按键显示上次运行时间、成功、失败或取消。服务就绪和脚本退出结果分开显示。
-- 固定结果或通过回执报告的文件会核对执行前后是否有变化。成功退出但没改文件时显示「文件未更新」。仅指定文件夹、无效回执或多个任务同时写同一目标时，不推断新文件归属。
-- 详情和历史可以查看运行编号、文件名与当时的修改时间。重新打开或刷新时会复核。若文件被覆盖、移走或删除，旧结果入口不会带你去打开另一次生成的文件。
-- 两端均支持 [34 种界面语言](Languages.md)。旧记录没有文件依据时不补造。不会保存报告副本。参阅[状态与隐私说明](RunResults.md)。
-- Mac 提供 Apple 芯片版，支持 macOS 15 及以上，已使用 Developer ID 签名并通过 Apple 公证。Windows 11 x64 [便携版独立发行](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.3.0)，目前未签名。
+- 在首次引导、六键遥控器和管理中心打开「做别的工具」。一句话开始，按需填写输入和期望结果。选择 Codex 或 Claude，在本机生成可编辑的提示词。
+- 选取或拖入一个脚本或只含一个入口的文件夹。验证后导入，重复选择沿用原工具。审核与真实试运行是两步。请用样例文件，先查验输出。
+- 在当前脚本版本成功试用后，单独预览社区内容。分享做法默认不附源码。可以在浏览器确认发布，或连接已登录的 GitHub CLI 并核对账号，在小令中直接发布。
+- 新增 34 种语言的界面文案。提示词的技术说明部分使用中文或英文。已有工具、按键和确认记录保留。旧运行记录仍可查看，首次社区分享需在新版本中试运行。
 
-## Mac 1.4.0 and Windows 0.3.0 · Last run and output
+[操作指南](Make.md) · [数据与隐私](Privacy.md) · [Windows 0.4.0](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.4.0)
 
-See when a tool last ran and how it finished, directly on its key. A separate label shows whether a configured result file was created, updated, unchanged or could not be verified. Service readiness stays separate. History shows a short run ID and the observed file modification time. If a file is later replaced, the old history entry no longer reveals the replacement. No report copies are retained.
+## Make a tool
 
-The Apple silicon DMG is signed and notarized for macOS 15+. Windows 11 x64 uses a separate unsigned portable ZIP. [How to read the new labels](RunResults.md) · [Compare platforms](Discovery.md)
+Describe a task and copy an editable prompt to Codex or Claude. Drag the resulting script or folder into Tinymand, review it and run it on sample data. Preview your post and choose whether to attach source. Publish on GitHub in the browser or connect your signed-in GitHub CLI for direct posting. Prior runs remain in history. Test the current version before sharing. [Walkthrough](Make.md#english)
+
+The Apple silicon DMG is signed and notarized for macOS 15+. Windows 11 x64 uses a separate unsigned portable ZIP.
 
 ## 安装与升级核对
 

@@ -47,9 +47,12 @@ struct Onboarding:View {
             HStack { Wordmark(); Spacer(); LanguagePicker(compact:true).labelsHidden() }
             Text(L("把第一个工具放上遥控器")).font(.title3.bold()).fixedSize(horizontal:false,vertical:true)
             Text(L("找到后先核对文件，确认不会运行它。")).foregroundStyle(Color.muted)
+            Button { store.makeTool() } label: {
+                Label(L("做别的工具"),systemImage:"wand.and.stars").frame(maxWidth:.infinity)
+            }.buttonStyle(ActionStyle())
             Button { store.findProjects() } label: {
                 Label(L("发现 AI 工具"),systemImage:"sparkles").frame(maxWidth:.infinity)
-            }.buttonStyle(ActionStyle())
+            }.buttonStyle(ActionStyle(primary:false))
             Button {
                 let picker = NSOpenPanel()
                 picker.canChooseDirectories = true

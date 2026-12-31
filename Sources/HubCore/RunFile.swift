@@ -36,7 +36,9 @@ public struct RunFile: Codable, Equatable, Sendable {
         case .missing: state = .missing
         case .unavailable: break
         case .folder: state = .folder
-        case .unchanged: state = before == .unavailable ? .unverified : .unchanged
+        case .unchanged:
+            state = before == .unavailable ? .unverified : .unchanged
+            if state == .unchanged { name = URL(fileURLWithPath:target.path).lastPathComponent }
         case .created, .updated:
             guard case .present(_,_,_,let seconds,let nanos) = after else { return }
             let time = Date(timeIntervalSince1970:Double(seconds)+Double(nanos)/1e9)

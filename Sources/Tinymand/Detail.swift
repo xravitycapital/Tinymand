@@ -52,6 +52,11 @@ struct Detail: View {
                         RunDetails(summary:summary,withHeading:true)
                             .padding(11).background(Color.white.opacity(0.055),in:RoundedRectangle(cornerRadius:10))
                     }
+                    if MakerCandidate.eligible(item) && !running {
+                        Button { store.makeTool(item) } label: {
+                            Label(L("分享社区"),systemImage:"person.2").frame(maxWidth:.infinity)
+                        }.buttonStyle(ActionStyle(primary:false,height:30))
+                    }
                     if item.isScript { RunChecks(item:item) }
                     if let location = item.resultLocation, !item.isService, !pending, summary?.file != location {
                         VStack(alignment:.leading,spacing:5) {

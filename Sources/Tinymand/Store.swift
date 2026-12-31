@@ -35,7 +35,7 @@ enum SectionID: Hashable {
     }
 }
 enum Panel: Identifiable {
-    case maintenance, projects
+    case maintenance, projects, maker
     case flow(Tool), target(Tool), layout(HubCore.Layout), input(Tool, NamePrompt)
     case space(Workspace?), exportKit(UUID?), importKit(ToolKit)
     case fix(Tool,HubCore.Record), diagnosis(Tool,Readiness,PageIssue?)
@@ -50,6 +50,7 @@ enum Panel: Identifiable {
     var id: String {
         switch self {
         case .projects: "projects"
+        case .maker: "maker"
         case .maintenance: "maintenance"
         case .input(let t,_): "input-" + t.id.uuidString
         case .target(let t): "target-" + t.id.uuidString
@@ -74,6 +75,8 @@ enum FilterType: String, CaseIterable { case all = "全部", command = "脚本",
 @MainActor
 final class Store: ObservableObject {
     @Published var data = Catalog()
+    @Published var maker = MakerDraft()
+    let community = CommunityDelivery()
     @Published var language = LocaleSettings.preference
     var languageChanged: (() -> Void)?
     @Published var loadingKit = false
@@ -110,7 +113,7 @@ final class Store: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline:.now()+6) { [weak self] in if self?.status == shown { self?.status = "" } }
     } }
     var notificationStarts = [UUID:Date]()
-    var runStarts = [UUID:(id:UUID,time:Date)]()
+    var runStarts = [UUID:(id:UUID,time:Date,stamp:String?)]()
     @Published var completedResult: CompletedResult?
     var outputWriters = [UUID:ResultRun]()
     var ambiguousOutputs = Set<UUID>()
@@ -756,7 +759,7 @@ extension Store {
                     }
                 }
                 handedOff = true
-                mark(item,action)
+                mark(item,action,trial:trial)
                 if trouble?.tool == item.id { trouble = nil }
                 if action == .start {
                     if !trial { trackPageStart(item,script:target) }
@@ -777,6 +780,7 @@ extension Store {
             if let launch = runStarts[entry.tool] {
                 record.id = launch.id
                 record.startedAt = launch.time
+                if record.outcome == .success { record.testStamp = launch.stamp }
                 if entry.result != "已交给终端" { runStarts[entry.tool] = nil }
             }
             if record.outcome == .success { record.runFile = file }

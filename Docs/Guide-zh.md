@@ -1,6 +1,6 @@
 # 小令 Tinymand · 使用手册
 
-[免费下载 Apple 芯片版](https://github.com/xravitycapital/Tinymand/releases/download/v1.4.0/Tinymand-1.4.0-arm64.dmg) · [安装说明](Install.md) · [Intel Mac 源码构建](../README.md#build) · [工作空间和工具包](Toolkits.md) · [隐私说明](Privacy.md)
+[免费下载 Apple 芯片版](https://github.com/xravitycapital/Tinymand/releases/download/v1.5.0/Tinymand-1.5.0-arm64.dmg) · [安装说明](Install.md) · [Intel Mac 源码构建](../README.md#build) · [工作空间和工具包](Toolkits.md) · [隐私说明](Privacy.md)
 
 小令，Mac 菜单栏遥控器。
 
@@ -8,9 +8,17 @@ Tinymand. Tiny commands, one tap.
 
 从旧版升级时，先在菜单栏退出旧应用，再打开 **Tinymand.app**。两版共用同一份资料库，请勿同时启动。旧工具、确认状态和常用按键会保留，早期工具包仍然能打开。新导出的文件使用 .tinymandkit 后缀。
 
+## 有个想法，想自己做工具
+
+1. 点星芒 →「做别的工具」。填一句需求，或者点「填入示例」。选 Codex 或 Claude，生成提示词，自己复制给助手。
+2. 把做好的脚本或文件夹拖回来，核对后导入。确认和试运行分开。试运行使用真实权限，请只用样例或副本。
+3. 检查实际结果，点「预览分享」。填写公开说明和虚构例子。默认不公开脚本。可在 GitHub 完成发帖，或连接已登录的 GitHub CLI 在小令中直接发布。
+
+[完整步骤和限制](Make.md) · [社区示例](https://github.com/xravitycapital/Tinymand/discussions/3)
+
 ## 切换语言
 
-Mac 1.4.0 和 Windows 0.3.0 提供 [34 种界面语言](Languages.md)。首次启动时可在引导页选择。Mac 右键点菜单栏星芒，选择「界面语言 · Language」，也可从「设置 → 界面语言」切换。Windows 右键点托盘星芒，选择 Language。选择「跟随系统」即可恢复自动匹配。无需重建工具、重新扫描或重新确认。小组件、快捷指令和系统权限对话框按系统语言显示。
+Mac 1.5.0 和 Windows 0.4.0 提供 [34 种界面语言](Languages.md)。首次启动时可在引导页选择。Mac 右键点菜单栏星芒，选择「界面语言 · Language」，也可从「设置 → 界面语言」切换。Windows 右键点托盘星芒，选择 Language。选择「跟随系统」即可恢复自动匹配。无需重建工具、重新扫描或重新确认。小组件、快捷指令和系统权限对话框按系统语言显示。
 
 ## 看上次运行和结果
 

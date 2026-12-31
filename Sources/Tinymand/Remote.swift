@@ -156,6 +156,14 @@ struct Remote: View {
                         Button { query = "" } label: { Image(systemName:"xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(Color.muted).accessibilityLabel(L("清除"))
                     }
                 }.padding(.horizontal,10).frame(height:32).background(Color.white.opacity(0.07),in:RoundedRectangle(cornerRadius:9))
+                Button { store.makeTool() } label: {
+                    HStack(spacing:4) {
+                        Image(systemName:"wand.and.stars")
+                        Text(L("做别的工具")).lineLimit(1).minimumScaleFactor(0.78)
+                    }.font(.system(size:12,weight:.medium)).foregroundStyle(Color.sea)
+                        .padding(.horizontal,5).frame(maxWidth:LocaleSettings.compact ? 96 : 125,minHeight:30)
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
                 Menu {
                     if !store.data.pinned.isEmpty { Button(L("编辑按键")) { query = ""; browsing = false; recent = false; editing = true } }
                     Button(L("添加工具…")) { add() }
