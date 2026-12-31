@@ -42,6 +42,12 @@ public struct ResultChannel: Sendable {
     }
 
     public func verifiedFile() -> (ResultLocation,ResultLocation.Snapshot)? {
+        guard let (target,old,now) = reportedFile(), [.created,.updated].contains(target.change(since:old,now:now)) else { return nil }
+        return (target,old)
+    }
+
+    /// Keep a valid but unchanged or missing target distinct from a malformed receipt.
+    public func reportedFile() -> (ResultLocation,ResultLocation.Snapshot,ResultLocation.Snapshot)? {
         let fd = open(receipt.path,O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
         guard fd >= 0 else { return nil }
         defer { close(fd) }
@@ -53,16 +59,16 @@ public struct ResultChannel: Sendable {
         guard n == info.st_size, var name = String(bytes:bytes.prefix(n),encoding:.utf8) else { return nil }
         if name.last == "\n" { name.removeLast() }
         guard lstat(folder.path,&info) == 0, info.st_dev == device, info.st_ino == node,
-              let file = folder.file(named:name), file.available else { return nil }
+              let file = folder.file(named:name) else { return nil }
         let old = before[name] ?? .missing
         let after = file.snapshot()
+        if after == .missing { return (file,old,after) }
         if old == .missing {
             // A renamed old file, a case variant or a hard link is not a newly created report.
             guard !before.values.contains(after), lstat(file.path,&info) == 0, info.st_nlink == 1,
                   max(Double(info.st_birthtimespec.tv_sec)+Double(info.st_birthtimespec.tv_nsec)/1e9,
                       Double(info.st_mtimespec.tv_sec)+Double(info.st_mtimespec.tv_nsec)/1e9) >= began.timeIntervalSince1970 else { return nil }
         }
-        guard [.created,.updated].contains(file.change(since:old,now:after)) else { return nil }
-        return (file,old)
+        return (file,old,after)
     }
 }

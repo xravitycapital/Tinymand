@@ -1,6 +1,6 @@
 # 小令 Tinymand · 界面语言 / Languages
 
-Mac 1.3.0 · Windows 0.2.0
+Mac 1.4.0 · Windows 0.3.0
 
 简体中文 · 繁體中文 · English · العربية · Български · Català · Čeština · Dansk · Deutsch · Ελληνικά · Español · Suomi · Français · עברית · हिन्दी · Magyar · Bahasa Indonesia · Italiano · 日本語 · 한국어 · Bahasa Melayu · Norsk bokmål · Nederlands · Polski · Português (Brasil) · Português (Portugal) · Română · Русский · Slovenčina · Svenska · ไทย · Türkçe · Українська · Tiếng Việt
 

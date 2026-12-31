@@ -1,6 +1,6 @@
 # 小令 Tinymand · 使用手册
 
-[免费下载 Apple 芯片版](https://github.com/xravitycapital/Tinymand/releases/download/v1.3.0/Tinymand-1.3.0-arm64.dmg) · [安装说明](Install.md) · [Intel Mac 源码构建](../README.md#build) · [工作空间和工具包](Toolkits.md) · [隐私说明](Privacy.md)
+[免费下载 Apple 芯片版](https://github.com/xravitycapital/Tinymand/releases/download/v1.4.0/Tinymand-1.4.0-arm64.dmg) · [安装说明](Install.md) · [Intel Mac 源码构建](../README.md#build) · [工作空间和工具包](Toolkits.md) · [隐私说明](Privacy.md)
 
 小令，Mac 菜单栏遥控器。
 
@@ -10,9 +10,17 @@ Tinymand. Tiny commands, one tap.
 
 ## 切换语言
 
-Mac 1.3.0 和 Windows 0.2.0 提供 [34 种界面语言](Languages.md)。首次启动时可在引导页选择。Mac 右键点菜单栏星芒，选择「界面语言 · Language」，也可从「设置 → 界面语言」切换。Windows 右键点托盘星芒，选择 Language。选择「跟随系统」即可恢复自动匹配。无需重建工具、重新扫描或重新确认。小组件、快捷指令和系统权限对话框按系统语言显示。
+Mac 1.4.0 和 Windows 0.3.0 提供 [34 种界面语言](Languages.md)。首次启动时可在引导页选择。Mac 右键点菜单栏星芒，选择「界面语言 · Language」，也可从「设置 → 界面语言」切换。Windows 右键点托盘星芒，选择 Language。选择「跟随系统」即可恢复自动匹配。无需重建工具、重新扫描或重新确认。小组件、快捷指令和系统权限对话框按系统语言显示。
 
-## 1.2 第一次用
+## 看上次运行和结果
+
+1. 点开星芒，按键右上方显示最近一次执行的时间和成败。今天显示时分，往日显示日期。正在运行的服务优先显示当前状态。
+2. 已设置结果文件时，再看文件一行。只有成功执行并核到文件新建或更新，才会显示「本次生成」或「本次更新」。举例来说，脚本虽然执行成功，文件一动不动，按键会写「文件未更新」。
+3. 打开「管理中心」选中工具，或在星芒菜单打开「运行历史」，可查看运行编号、时间、文件名和文件的修改时间。同名文件被覆盖后，旧记录会标为「文件已变」，不再从旧记录定位新文件。[状态对照与限制](RunResults.md)
+
+[按键示例](Preview/PadReady-zh-Hans.png) · [同名覆盖](Preview/ChangedResult-zh-Hans.png) · [运行历史](Preview/RunHistory-zh-Hans.png)
+
+## 第一次用
 
 1. 打开后点菜单栏星芒。只想添加一个文件，点「直接选择文件」。如果平时把脚本放在同一个目录，点「选择项目文件夹」。只会在所选范围查找和留意新脚本。也可选择「自动查找一次」或「暂时跳过」，这两项不会开启持续监控。
 2. 看到「先确认」，先看名称、文件位置和脚本内容。确认只记录当前文件，点下一次才运行。助手建议的工作空间可以取消勾选。再次审核时，小令会列出能识别的程序、依赖、路径、风险类别和运行方式变化。没有旧记录时会说明。请同时检查完整文件。

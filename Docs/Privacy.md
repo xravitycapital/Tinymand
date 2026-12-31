@@ -13,7 +13,7 @@
 | 聚焦搜索 | 默认开启。把工具名称、短名、分类登记到本机的系统搜索索引。不含路径、对话内容和报错。关闭设置会删除登记。 |
 | 桌面小组件 | 资料库目录里的 widget.json 只有最前面 6 个按键的名称、图标和编号。小组件在沙盒里运行，只能读这一个文件。 |
 | 交给助手修 | 用户点击时在本机拼好文字，默认包含文件名和报错末尾，可勾选完整路径、用途和当初的要求，遮盖常见的密码写法，但不能保证识别所有敏感内容。只在用户点「复制」时放进剪贴板，不发送给任何人。 |
-| 历史 | 记录最近 150 次运行。应用内脚本最多保留末尾 32 KiB 明文输出。可关闭未来输出保存并单独清空历史。终端模式使用临时 PID 和退出码回执。 |
+| 历史 | 记录最近 150 条本机事件，含工具编号、运行编号和时间。配置结果时可能保留选定的位置、文件名、修改时间、大小和文件系统标识，以核对后续变化。不会保存报表内容或副本。关闭输出保存不影响上述元数据，清空历史可移除本机记录。手动配置备份、布局和工具包不包含运行记录。应用内脚本最多保留末尾 32 KiB 明文输出。可关闭未来输出保存并单独清空历史。终端模式使用临时 PID 和退出码回执。 |
 | 对话来历 | 默认关闭。用户开启并再次确认后，才读取本机 Codex、Claude Code、DeepSeek Harness、Cursor 和 OpenCode 支持的记录。按路径匹配，可能显示标题、ID、时间及短摘录，不能证明作者。发现页可列出记录中的候选项目和写入目标，需手动选择才扫描。自动匹配保留在内存，退出或关闭功能后清除。手动关联和主动登记的来源保留在本机。旧库升级后需重新同意扩大的范围，旧备份不会被改写。 |
 | 外部登记 | 命令行工具可从 CODEX_THREAD_ID 提取本次会话 ID，不读取聊天正文。登记请求在 Inbox 中等待接收。无效请求可能以 rejected 后缀保留，删除前检查是否需要重试。 |
 | 布局分享 | 由用户主动保存 JSON。名称、分类、短名、外观、运行模式、收藏顺序和工作流展开关系仍会披露。路径以占位符代替，排除来源、来历摘要、备注、健康监测参数、信任、日志及扫描目录。检查自定义名称后再分享。 |
@@ -43,6 +43,8 @@ A local page opens in your default browser after listener checks. The browser’
 
 New users can choose a folder to watch, opt into a one-time search or skip discovery. Existing tools and approvals are retained. The expanded chat scope requires fresh consent. Scripts are not run by discovery. Tinymand stores tool metadata, local paths, optional chat references, approval fingerprints and run history on this Mac. After explicit confirmation it can read local Codex, Claude Code, DeepSeek Harness, Cursor and OpenCode records to suggest folders and match script paths. Automatic matches, including short excerpts, stay in memory until disabled or the app quits. Manual links remain local. Nothing is uploaded. Existing backups may contain older summaries. There are no analytics or cloud sync. New-tool notices use the macOS file-change log and can show an optional count-only notification. Spotlight receives tool names, short labels and categories. It excludes notes and paths. The widget reads one file with the names and looks of your first six keys. A prepared repair request is only copied when you press Copy. Optional checks target IPv4 loopback and the current user’s launchd jobs. Scripts and external apps run under your account and may have their own network or data behavior. Layouts retain visible labels, appearance, order and references between steps. Inspect labels before sharing. Local history and migration backups may contain private information.
 
+
+Local history may include a run identifier, times, tool ID, configured output location, file name, modification time, size and file identity. This permits a later metadata check without retaining a copy of the report. Disabling output logging affects console text. Clear history to remove these local entries. Configuration backups, portable layouts and toolkits exclude the entries. Older full-library snapshots can still contain history.
 
 ## 工作空间与分享
 

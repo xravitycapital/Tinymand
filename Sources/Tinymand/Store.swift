@@ -110,7 +110,10 @@ final class Store: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline:.now()+6) { [weak self] in if self?.status == shown { self?.status = "" } }
     } }
     var notificationStarts = [UUID:Date]()
+    var runStarts = [UUID:(id:UUID,time:Date)]()
     @Published var completedResult: CompletedResult?
+    var outputWriters = [UUID:ResultRun]()
+    var ambiguousOutputs = Set<UUID>()
     @Published var pageRequests: [UUID:PageRequest] = [:]
     @Published var pageIssues: [UUID:PageIssue] = [:]
     @Published var webOwners: [UUID:ProcessWitness] = [:]
@@ -708,7 +711,7 @@ extension Store {
             }
             let resultRun = action == .start && !trial ? beginResult(item) : nil
             var handedOff = false
-            defer { if !handedOff { resultRun?.channel?.cleanup() } }
+            defer { if !handedOff { endResult(resultRun) } }
             if item.mode == .terminal && !trial {
                 try openTerminal(item, action, resultRun:resultRun)
                 handedOff = true
@@ -721,7 +724,7 @@ extension Store {
                         self.halting.remove(item.id)
                         let cancelled = self.interrupted.remove(item.id) != nil
                         let succeeded = !cancelled && outcome.status == 0 && !outcome.signaled
-                        self.finishResult(resultRun,success:succeeded)
+                        let file = self.finishResult(resultRun,success:succeeded)
                         if web && action == .start && !succeeded { self.pageRequests[item.id] = nil }
                         if cancelled {
                             self.processes[item.id] = nil
@@ -732,7 +735,7 @@ extension Store {
                         }
                         self.processes[item.id] = nil
                         let message = outcome.signaled ? L("信号 %@", "\(outcome.status)") : outcome.status == 0 ? "执行成功" : L("退出码 %@", "\(outcome.status)")
-                        self.log(Record(tool:item,action:action,result:message,output:outcome.output,failed:outcome.status != 0))
+                        self.log(Record(tool:item,action:action,result:message,output:outcome.output,failed:!succeeded),file:file)
                         if trial {
                             self.finishTrial(item,success:outcome.status == 0 && !outcome.signaled)
                             return
@@ -768,7 +771,16 @@ extension Store {
             alert("未能执行",error.localizedDescription)
         }
     }
-    func log(_ record: Record) {
+    func log(_ entry: Record, file:RunFile? = nil) {
+        var record = entry
+        if entry.action == .start {
+            if let launch = runStarts[entry.tool] {
+                record.id = launch.id
+                record.startedAt = launch.time
+                if entry.result != "已交给终端" { runStarts[entry.tool] = nil }
+            }
+            if record.outcome == .success { record.runFile = file }
+        }
         notifyIfNeeded(record)
         data.record(record)
         if fixable(record) {

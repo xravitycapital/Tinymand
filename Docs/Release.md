@@ -1,24 +1,24 @@
-# 小令 Tinymand · 1.3.0
+# 小令 Tinymand · 1.4.0
 
 小令，Mac 菜单栏遥控器。
 
 Tinymand. Tiny commands, one tap.
 
-构建 130 · MIT · [Apple 芯片版 DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.3.0/Tinymand-1.3.0-arm64.dmg) · [安装说明](Install.md) · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.3.0)
+构建 140 · MIT · [Apple 芯片版 DMG](https://github.com/xravitycapital/Tinymand/releases/download/v1.4.0/Tinymand-1.4.0-arm64.dmg) · [安装说明](Install.md) · [获取源码](https://github.com/xravitycapital/Tinymand/releases/tag/v1.4.0)
 
-## Mac 1.3.0 · 发现 AI 工具
+## Mac 1.4.0 和 Windows 0.3.0 · 上次运行与结果
 
-- 在首次引导、管理中心或星芒右键菜单选择「发现 AI 工具」。可扫描一次、监控所选项目或重新扫描。支持停止、查看新增统计和查看跳过位置。可另开只显示数量的通知。
-- 默认发现 .command。项目可以额外勾选 .sh、.zsh、.bash。识别安全的标题声明与用途线索。工具仍需核对，发现和关联都不会运行脚本。
-- 支持 Codex、Claude Code、DeepSeek Harness、Cursor 和 OpenCode 本机记录。新范围默认关闭，需二次确认。自动匹配结果只在内存保留，手动关联优先。旧版自动匹配用户升级后需重新同意。
-- 星芒右键可切换 [34 种语言](Languages.md)。可在设置修复图标或保留 Dock 入口。重复启动会唤回已运行的窗口。资料库保留原工具、按键、确认和工作空间。
-- 支持 Apple 芯片和 macOS 15 及以上，Developer ID 签名并通过 Apple 公证。Windows 0.2.0 [单独发行](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.2.0)。[平台功能对照](Discovery.md)
+- 六键布局不变。按键显示上次运行时间、成功、失败或取消。服务就绪和脚本退出结果分开显示。
+- 固定结果或通过回执报告的文件会核对执行前后是否有变化。成功退出但没改文件时显示「文件未更新」。仅指定文件夹、无效回执或多个任务同时写同一目标时，不推断新文件归属。
+- 详情和历史可以查看运行编号、文件名与当时的修改时间。重新打开或刷新时会复核。若文件被覆盖、移走或删除，旧结果入口不会带你去打开另一次生成的文件。
+- 两端均支持 [34 种界面语言](Languages.md)。旧记录没有文件依据时不补造。不会保存报告副本。参阅[状态与隐私说明](RunResults.md)。
+- Mac 提供 Apple 芯片版，支持 macOS 15 及以上，已使用 Developer ID 签名并通过 Apple 公证。Windows 11 x64 [便携版独立发行](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.3.0)，目前未签名。
 
-## Mac 1.3.0 · Find AI tools
+## Mac 1.4.0 and Windows 0.3.0 · Last run and output
 
-Pick local projects during setup, from the management window or by right-clicking the menu bar star. Scan once, watch, rescan or cancel. Opt into extra shell extensions and count-only alerts. Discovery never runs or approves scripts. Local history matching adds archived Codex sessions and compressed DeepSeek Harness records. Expanded access requires confirmation again. Automatic matches stay in memory. Manual links take precedence.
+See when a tool last ran and how it finished, directly on its key. A separate label shows whether a configured result file was created, updated, unchanged or could not be verified. Service readiness stays separate. History shows a short run ID and the observed file modification time. If a file is later replaced, the old history entry no longer reveals the replacement. No report copies are retained.
 
-Right-click the star to switch among 34 languages, or use Settings to restore the menu bar icon and keep Tinymand in the Dock. Some translations are machine-assisted. The Apple silicon release is Developer ID signed and notarized for macOS 15+. Intel users can build the MIT source.
+The Apple silicon DMG is signed and notarized for macOS 15+. Windows 11 x64 uses a separate unsigned portable ZIP. [How to read the new labels](RunResults.md) · [Compare platforms](Discovery.md)
 
 ## 安装与升级核对
 

@@ -10,7 +10,7 @@ struct Pattern: Sendable {
 
 /// What the file system says about a file without opening it. Editing, replacing, moving,
 /// changing permissions or changing attributes all alter it. The change time cannot be set back by ordinary tools.
-public struct FileStamp: Equatable, Sendable {
+public struct FileStamp: Codable, Equatable, Sendable {
     private let device: Int32, node: UInt64, size: Int64, mode: UInt16
     private let modified: [Int], changed: [Int]
     public init?(_ path: String) {

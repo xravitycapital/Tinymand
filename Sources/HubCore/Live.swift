@@ -32,6 +32,7 @@ public enum Live: Equatable {
         if item.port != nil { return listening == false ? .offline : .unprobed }
         if item.stopPath != nil { return .unknown }
         guard let last else { return .idle }
+        if last.result == "已取消" { return .idle }
         if last.result == "已交给终端" || last.result == "终端状态未知" || last.result == "执行中" { return .unknown }
         return last.failed ? .failure : .success
     }

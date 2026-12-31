@@ -460,7 +460,7 @@ struct KeyTile: View {
     @EnvironmentObject var store: Store
     let item: Tool
     var editing: Bool
-    static let height: CGFloat = 94
+    static let height: CGFloat = 108
     private static let small = Font.system(size:12)
     @State private var hover = false
     private func editKey() { store.from(.pad) { store.present(.key(item)) } }
@@ -473,9 +473,12 @@ struct KeyTile: View {
         let first = store.shouldReview(item,intent:intent)
         let badge = store.sourceBadge(item)
         let suffix = badge.map { " · " + $0 } ?? ""
+        let summary = !editing && !store.busy(item) && !value.active && value != .closing ?
+            store.lastStart(item.id).map { RunSummary($0,item:item) } : nil
+        let last = summary.map { "\n" + $0.spoken } ?? ""
         let spokenTitle = item.displayKey + suffix
         let actionText = editing ? L("编辑按键") : both ? L("查看服务详情") : store.actionTitle(item)
-        let hint = actionText + " · " + item.title + suffix + "\n" + compactPath(item.path)
+        let hint = actionText + " · " + item.title + suffix + last + "\n" + compactPath(item.path)
         let press: () -> Void = {
             store.from(.pad) {
                 if both { store.show(item) }
@@ -484,10 +487,10 @@ struct KeyTile: View {
         }
         return ZStack(alignment:.bottom) {
             Button { if editing { editKey() } else { press() } } label: {
-                keyContent(item,value:value,both:both,on:on,first:first,badge:badge)
+                keyContent(item,value:value,both:both,on:on,first:first,badge:badge,summary:summary)
             }.buttonStyle(KeySurface(hover:hover,on:on))
                 .help(hint)
-                .accessibilityLabel(spokenTitle + "，" + L(value.title) + "，" + actionText)
+                .accessibilityLabel(spokenTitle + "，" + L(value.title) + "，" + actionText + last)
                 .disabled((editing && store.busy(item)) || (!editing && store.control(item) == .wait))
             if !editing && store.canOfferClose(item) {
                 HStack {
@@ -530,12 +533,27 @@ struct KeyTile: View {
             Button(store.data.isPinned(item) ? L("移出常用") : L("加入常用")) { store.toggle(item) }
         }
     }
-    private func keyContent(_ item:Tool,value:Live,both:Bool,on:Bool,first:Bool,badge:String?) -> some View {
+    private func keyContent(_ item:Tool,value:Live,both:Bool,on:Bool,first:Bool,badge:String?,summary:RunSummary?) -> some View {
         VStack(alignment:.leading,spacing:0) {
             HStack(alignment:.top,spacing:4) {
-                Glyph(item:item,size:30,on:on)
+                Glyph(item:item,size:summary == nil ? 30 : 25,on:on)
                 Spacer(minLength:0)
-                if !editing && value.notable && value != .offline && value != .failure { state(value) }
+                if let summary {
+                    VStack(alignment:.trailing,spacing:2) {
+                        if item.isService && value != .success && value != .failure && value != .idle {
+                            Text(L(value.title)).font(.system(size:10,weight:.medium))
+                                .foregroundStyle(value.tint).lineLimit(1).minimumScaleFactor(0.7)
+                        } else {
+                            let outcome = summary.record.outcome
+                            HStack(spacing:3) {
+                                Image(systemName:outcome.symbol).font(.system(size:9,weight:.bold))
+                                Text(L(outcome.rawValue)).font(.system(size:10.5,weight:.semibold))
+                            }.foregroundStyle(outcome.color).lineLimit(1).minimumScaleFactor(0.68)
+                        }
+                        Text(verbatim:LocaleSettings.label(RunTime.brief(summary.record.began)))
+                            .font(.system(size:10)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.72).foregroundStyle(Color.muted)
+                    }.layoutPriority(1)
+                } else if !editing && value.notable && value != .offline && value != .failure { state(value) }
                 else if !editing,let badge {
                     Text(badge).font(.system(size:10,weight:.medium)).foregroundStyle(on ? Color.litMuted : .muted)
                         .frame(maxWidth:55,alignment:.trailing).lineLimit(1).truncationMode(.middle)
@@ -543,14 +561,26 @@ struct KeyTile: View {
             }
             Spacer(minLength:4)
             Text(verbatim:LocaleSettings.label(item.displayKey)).font(.system(size:13,weight:.semibold)).foregroundStyle(on ? Color.litInk : .ink).lineLimit(1).minimumScaleFactor(0.85).truncationMode(.middle)
+            if let status = summary?.state {
+                HStack(spacing:3) {
+                    Image(systemName:"doc").font(.system(size:10))
+                    Text(L(status.key)).font(.system(size:11,weight:.medium)).lineLimit(1).minimumScaleFactor(0.72)
+                }.foregroundStyle(status.color).frame(height:15)
+            } else if summary != nil, let badge {
+                Text(badge).font(.system(size:10)).lineLimit(1).truncationMode(.middle).foregroundStyle(Color.muted).frame(height:15)
+            } else if !editing {
+                Color.clear.frame(height:15).accessibilityHidden(true)
+            }
             Group {
                 if editing || both { Text(" ") }
-                else if value == .failure && !first && store.control(item) == .run {
+                else if value == .failure && summary != nil && !first && store.control(item) == .run {
+                    Text(L("重试")).foregroundStyle(Color.warn)
+                } else if value == .failure && !first && store.control(item) == .run {
                     ViewThatFits(in:.horizontal) { Text(L(value.title) + " · " + L("重试")); Text(L("重试")) }.foregroundStyle(Color.warn)
                 } else { Text(store.actionTitle(item)).foregroundStyle(on ? (hover ? Color.litInk : .litMuted) : hover ? .ink : .muted) }
             }.font(Self.small).lineLimit(1).minimumScaleFactor(0.77)
                 .padding(.trailing, !editing && store.canOfferClose(item) ? 48 : 0).padding(.top,1)
-        }.padding(11).frame(maxWidth:.infinity,alignment:.leading).frame(height:Self.height).contentShape(Rectangle())
+        }.padding(.horizontal,10).padding(.vertical,9).frame(maxWidth:.infinity,alignment:.leading).frame(height:editing ? 94 : Self.height).contentShape(Rectangle())
     }
     /// The words when they fit beside the sign, otherwise just the light.
     private func state(_ value: Live) -> some View {

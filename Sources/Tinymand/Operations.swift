@@ -100,12 +100,13 @@ extension Store {
                                         continuation.resume(returning:$0)
                                     }
                                     self.mark(step)
-                                } catch { resultRun?.channel?.cleanup(); continuation.resume(throwing:error) }
+                                } catch { self.endResult(resultRun); continuation.resume(throwing:error) }
                             }
                             processes[step.id] = nil
                             let ok = outcome.status == 0 && !outcome.signaled && !Task.isCancelled
-                            finishResult(resultRun,success:ok)
-                            log(Record(tool:step,action:.start,result:ok ? "执行成功" : L("退出码 %@", "\(outcome.status)"),output:outcome.output,failed:!ok))
+                            let file = finishResult(resultRun,success:ok)
+                            let status = Task.isCancelled ? "已取消" : ok ? "执行成功" : L("退出码 %@",String(outcome.status))
+                            log(Record(tool:step,action:.start,result:status,output:outcome.output,failed:!ok && !Task.isCancelled),file:file)
                             try Task.checkCancellation()
                             if !ok { throw Issue("Step failed · " + step.title) }
                         } else {
@@ -118,7 +119,7 @@ extension Store {
                     log(Record(tool:item,action:.start,result:item.isWorkflow ? "执行成功" : "已打开"))
                 } catch {
                     let reason = error is CancellationError ? L("已取消") : L(error.localizedDescription)
-                    log(Record(tool:item,action:.start,result:"未完成",output:reason,failed:true))
+                    log(Record(tool:item,action:.start,result:error is CancellationError ? "已取消" : "未完成",output:reason,failed:!(error is CancellationError)))
                     if !(error is CancellationError) { tell(L("未完成") + " · " + reason,seconds:12) }
                 }
             }

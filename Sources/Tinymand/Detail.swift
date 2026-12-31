@@ -47,8 +47,13 @@ struct Detail: View {
                             Label(store.webCloseTitle(item),systemImage:"stop.circle").frame(maxWidth:.infinity)
                         }.buttonStyle(ActionStyle(primary:false))
                     }
+                    let summary = store.lastStart(item.id).map { RunSummary($0,item:item) }
+                    if let summary, !running {
+                        RunDetails(summary:summary,withHeading:true)
+                            .padding(11).background(Color.white.opacity(0.055),in:RoundedRectangle(cornerRadius:10))
+                    }
                     if item.isScript { RunChecks(item:item) }
-                    if let location = item.resultLocation, !item.isService, !pending {
+                    if let location = item.resultLocation, !item.isService, !pending, summary?.file != location {
                         VStack(alignment:.leading,spacing:5) {
                             Text(L("结果位置")).font(.callout.weight(.medium))
                             Text(compactPath(location.path)).font(.caption).lineLimit(2).truncationMode(.middle)
@@ -96,7 +101,7 @@ struct Detail: View {
                     if watched && broken { monitoring }
                     if let last = entries.first, last.failed {
                         VStack(alignment:.leading,spacing:11) {
-                            RecordView(record:last,showTitle:false)
+                            RecordView(record:last,showTitle:false,showEvidence:false)
                             if store.fixable(last) { Button(L("交给助手修")) { store.askForHelp(last) }.buttonStyle(ActionStyle(primary:false,height:30)) }
                         }.frame(maxWidth:.infinity,alignment:.leading).padding(13).background(Color.white.opacity(0.05),in:RoundedRectangle(cornerRadius:12,style:.continuous))
                     }
@@ -195,20 +200,25 @@ struct Detail: View {
     }
 }
 struct RecordView: View {
+    @EnvironmentObject var store:Store
     var record: HubCore.Record
     var showTitle: Bool
+    var showEvidence = true
     @State private var expanded = false
     var body: some View {
         VStack(alignment:.leading,spacing:7) {
             if showTitle { Text(record.title).fontWeight(.medium) }
-            Button { expanded.toggle() } label: {
-                HStack(spacing:6) {
-                    if !record.output.isEmpty { Image(systemName:expanded ? "chevron.down" : "chevron.right").font(.caption2) }
-                    Text((record.action == .stop ? L("停止 · ") : "") + L(record.result)).foregroundStyle(record.failed ? Color.warn : .muted)
-                    Spacer()
-                    Text(record.date.formatted(.dateTime.month().day().hour().minute())).foregroundStyle(Color.muted)
-                }.font(.system(size:12)).contentShape(Rectangle())
-            }.buttonStyle(.plain).disabled(record.output.isEmpty)
+            let row = HStack(spacing:6) {
+                if !record.output.isEmpty { Image(systemName:expanded ? "chevron.down" : "chevron.right").font(.caption2) }
+                Text((record.action == .stop ? L("停止 · ") : "") + L(record.result)).foregroundStyle(record.failed ? Color.warn : .ink)
+                Spacer()
+                Text(RunTime.exact(record.began)).foregroundStyle(Color.muted).monospacedDigit().lineLimit(1).minimumScaleFactor(0.76)
+            }.font(.system(size:12)).contentShape(Rectangle())
+            if record.output.isEmpty { row }
+            else { Button { expanded.toggle() } label: { row }.buttonStyle(.plain) }
+            if showEvidence && record.action == .start {
+                RunDetails(summary:RunSummary(record,item:store.currentRecord(record.tool)))
+            }
             if expanded && !record.output.isEmpty {
                 Text(record.output).font(.system(size:11,design:.monospaced)).textSelection(.enabled)
                     .frame(maxWidth:.infinity,alignment:.leading).padding(10).background(Color.quiet,in:RoundedRectangle(cornerRadius:7))
@@ -225,7 +235,7 @@ struct History: View {
                 Spacer()
                 Button(L("清空…")) {
                     if store.confirm(L("清空全部历史？"),L("将删除所有已保存的输出和运行记录。"),L("清空")) {
-                        store.data.history = []; store.save()
+                        store.data.history = []; store.completedResult = nil; store.trouble = nil; store.save()
                     }
                 }.disabled(store.data.history.isEmpty)
                 Button(L("完成")) { store.sheet = nil }.keyboardShortcut(.cancelAction)

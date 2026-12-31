@@ -66,7 +66,7 @@ extension Store {
             Task { @MainActor in
                 guard self.terminals[item.id]?.receipt == receipt else { return }
                 if let error {
-                    resultRun?.channel?.cleanup()
+                    self.endResult(resultRun)
                     self.pageRequests[item.id] = nil
                     self.terminals[item.id] = nil
                     self.log(Record(tool:item,action:action,result:"终端打开失败",output:error.localizedDescription,failed:true))
@@ -98,10 +98,10 @@ extension Store {
             } else if Date().timeIntervalSince(task.requested) < 30 { continue }
             terminals[id] = nil
             if task.action == .start && result != "执行成功" { pageRequests[id] = nil }
-            finishResult(task.resultRun,success:result == "执行成功")
+            let file = finishResult(task.resultRun,success:result == "执行成功")
             try? FileManager.default.removeItem(at:task.receipt)
-            if let i = data.history.firstIndex(where:{ $0.tool == id && $0.result == "已交给终端" }) { data.history.remove(at:i) }
-            log(Record(tool:task.tool,action:task.action,result:result,failed:failed))
+            if let launch = runStarts[id],let i = data.history.firstIndex(where:{ $0.id == launch.id && $0.result == "已交给终端" }) { data.history.remove(at:i) }
+            log(Record(tool:task.tool,action:task.action,result:result,failed:failed),file:file)
             if task.action == .stop && result == "执行成功" { verifyStopped(task.tool) }
         }
     }

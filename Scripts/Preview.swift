@@ -62,7 +62,13 @@ import HubCore
         personal.data.history = []
         let run = personal.beginResult(personal.data.items[2])
         try! Data("Example".utf8).write(to:output)
-        personal.finishResult(run,success:true)
+        let evidence = personal.finishResult(run,success:true)
+        var success = HubCore.Record(tool:personal.data.items[2],action:.start,result:"执行成功")
+        success.runFile = evidence
+        var previous = HubCore.Record(tool:personal.data.items[1],action:.start,result:"退出码 1",failed:true)
+        previous.date = Date().addingTimeInterval(-86400)
+        personal.data.history = [success,previous]
+        save("RunHistory",personal) { History() }
         save("PadResult",personal) { Remote() }
         personal.completedResult = nil
         // Display-only state. This preview process supplies its own identity, with no network or service.
