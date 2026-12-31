@@ -1,0 +1,129 @@
+小令 Tinymand   /   每周开销汇总   /   Weekly CSV
+Mac 1.4.0  ·  Windows 0.3.0                     English below
+
+先试一次，不需要填自己的数据
+─────────────────────────────
+解压整个 ZIP，双击 START.html。浏览器会在本机展示三份虚构账单的汇总。
+先点「加一笔 10.00」。第二周从 43.00 变成 53.00，点「撤销这笔」即可复原。
+「选择我的 CSV」只读取你选中的文件。「另存 weekly.csv」使用浏览器的下载位置。
+这个页面与 Input 文件夹相互独立。网页里的模拟操作不会改动 Input。
+
+想在小令里用
+─────────────────────────────
+1. 把解压后的 Weekly CSV 文件夹移到希望长期使用的位置，里面的文件不要拆开。
+   点菜单栏或系统托盘的小令星芒，选择「导入工具包」，打开 Weekly.tinymandkit。
+   导入只添加一个按键。无需双击运行脚本，也不需要在两种系统之间转换脚本。
+2. 选择同一文件夹里的本机脚本。Mac 选 Weekly.sh，Windows 选 Weekly.ps1。
+   如果已经直接添加过该脚本，使用原工具即可，不要重复导入。
+3. 在管理中心选择「每周汇总 CSV」，点「编辑」，保持后台运行。
+   Mac 选「结果位置」→「选择…」→ Reports，勾选「文件名每次不同，由工具报告结果」。
+   Windows 选「结果文件或目录」→「目录」→ Reports，勾选「文件名每次不同，由脚本报告结果」。
+   虽然文件名固定，这个选项也能接收脚本返回的 weekly.csv。保存后重新审核。
+4. 核对来源和脚本。它只在本机读取 Input 顶层 CSV，写入 Reports 并给小令返回文件名。
+   确认不会执行。再点「运行」，打开 Reports/weekly.csv，或从小令里定位文件。
+
+看到以下两行就成功了
+2026-12-21 至 2026-12-27     3 笔     85.50
+2026-12-28 至 2027-01-03     2 笔     43.00
+
+再次运行，合计和笔数不变会显示「文件未更新」。
+把 Try/04-more.csv 复制进 Input，再点「运行」，第二周应变为 3 笔、53.00。
+原版会保留在 Reports/History，历史里的旧记录会标为「文件已变」。
+请将浏览器另存的 CSV 放在下载目录，不要放回 Input 或覆盖脚本的报表。
+
+用自己的文件
+─────────────────────────────
+先移出 Input 的全部样表，含复制进去的 04-more.csv。只放自己 CSV 的副本。
+表头按顺序写 date,item,amount 或 日期,项目,金额。文件另存为 CSV UTF-8，英文逗号分列。
+每笔独占一行，项目名里有英文逗号要用英文双引号包住。示例
+
+date,item,amount
+2026-12-21,Lunch,28.00
+2026-12-22,Refund,-2.50
+
+日期范围 1900–2099，格式为年-月-日，例如 2026-12-21。金额至多九位整数和两位小数。
+请统一币种，不带货币符号、千分位或公式。最多 50 份 CSV，合计 5 MiB、50,000 笔。
+每次重算所有输入，按周一到周日汇总，有记录的周各占一行。保留早期 CSV 才会包含早期周次。
+同一笔在两份文件里会算两次，请避免重复导出。有错时先检查格式、目录与文件权限。
+脚本不上传数据，不保存密钥，不删除输入，不安装常驻服务。旧周报副本也可能敏感，请妥善保管。
+不要把使用过的文件夹发给别人。分享本示例时，请转发原始下载链接。
+
+可选   每周一上午 9 点自动运行
+─────────────────────────────
+先手动跑通。默认没有定时任务。定时运行时请让电脑开机、登录，文件夹保持可用。
+移动文件夹或更换脚本后，请重新核对并检查任务设置。
+
+Mac
+在支持个人自动化的 macOS 26 或更新版本中打开「快捷指令」。
+新建快捷指令 → 搜索小令的「运行工具」→ 选「每周汇总 CSV」。先试运行一次。
+给该快捷指令添加「特定时间」自动化，选每周一 09:00。按需选择自动运行。
+取消时，编辑这条快捷指令并移除自动化触发条件。没有该入口时用小令按键即可。
+Mac 脚本需要系统 /usr/bin/ruby 和 CSV 标准库。
+
+Windows
+仅当电脑允许执行已审核的 PowerShell 脚本时，在「任务计划程序」选择「创建基本任务」。
+命名为「每周开销汇总」→ 每周 → 周一 09:00 → 启动程序。
+程序或脚本填 powershell.exe
+添加参数填 -NoProfile -NonInteractive -File "此处替换为 Weekly.ps1 的完整路径"
+可在资源管理器中右键 Weekly.ps1 复制文件地址，保留一对英文双引号。
+使用当前登录用户，无需最高权限。保存后先手动运行一次，核对 Reports/weekly.csv。
+这个任务直接运行脚本，不经过小令审核和历史。只在自己控制的文件夹中使用，防止文件被替换。
+取消时在「任务计划程序库」找到该任务，点禁用或删除。Mac 和 Windows 不必同时设置。
+
+若系统拦截、脚本缺少执行权限或环境不支持，请保留安全设置，使用 START.html 手动汇总。
+Windows 脚本未签名。只在理解代码并信任来源后执行。下载页和官网均不需要你的个人表格。
+
+─────────────────────────────
+Tinymand   /   Weekly spending in one CSV
+
+Try it offline
+Extract the entire ZIP. Open START.html and select English. The sample totals are
+85.50 for three entries and 43.00 for two. Add a sample 10.00 to change week two
+to 53.00. Choose your own CSVs to replace the sample in memory. Save weekly.csv
+uses your browser's download location. The page never edits Input or schedules jobs.
+
+Use the key
+1. Keep the extracted Weekly CSV folder together. Import Weekly.tinymandkit from
+   the star in the Mac menu bar or Windows tray. This imports one unapproved key.
+2. Choose Weekly.sh on Mac or Weekly.ps1 on Windows. If already added, edit the
+   existing tool instead. The key is named 每周汇总 CSV. Rename it if you like.
+3. In the management window, edit the tool. Keep background mode. Choose the
+   Reports folder for output and enable the option for the script to report a
+   file name. This works for a constant name too. Save, inspect and approve.
+4. Click Run. Check Reports/weekly.csv. Run again to see No file update.
+   Copy Try/04-more.csv into Input and rerun. Week two is now 53.00.
+   On changes the script preserves the previous report in Reports/History.
+
+Your data
+Move ALL examples out of Input, including any extra copy. Add your own copies.
+Use comma-separated UTF-8 CSV files with the exact header date,item,amount.
+Example row   2026-12-21,Lunch,28.00
+Use YYYY-MM-DD (1900–2099), a single currency and up to nine whole digits and two
+decimal places. Refunds can be negative. No currency symbols or thousands separators.
+Up to 50 files, 5 MiB total and 50,000 entries. Each run uses every CSV directly
+inside Input. Each Monday–Sunday period with entries gets one row. Duplicates count
+twice. Keep older inputs for prior weeks. Do not place reports in Input.
+Data stays local. Review scripts before running. Share original download links only,
+never a folder containing your own files, previous reports or work data.
+
+Optional Monday schedule
+Run manually first. No task is installed for you. Keep the computer awake and
+signed in at the scheduled time. Recheck paths and scripts if anything changes.
+Mac with personal automations (macOS 26+): create a shortcut with Tinymand's Run
+Tool action, choose the weekly key and test. Add a Time of Day automation, weekly,
+Monday at 09:00. Remove the trigger to stop it. Otherwise use the key manually.
+The script uses /usr/bin/ruby and its standard CSV library.
+Windows 11: only if your policy permits the reviewed unsigned script, use Task
+Scheduler → Create Basic Task → Weekly → Monday, 09:00 → Start a program.
+Program   powershell.exe
+Arguments   -NoProfile -NonInteractive -File "replace with full path to Weekly.ps1"
+Use your own account while logged in. Do not request elevated privileges. Test once.
+This runs directly outside Tinymand review and history. Use a folder you control.
+Disable or delete your task in Task Scheduler Library to stop it.
+If blocked, keep platform protections enabled and use START.html manually instead.
+
+帮助 / Help
+https://xravity.xyz/tinymand/
+https://github.com/xravitycapital/Tinymand/discussions
+https://support.apple.com/guide/shortcuts-mac/add-automations-apdfbdbd7123/mac
+https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-create

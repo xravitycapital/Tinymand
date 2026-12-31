@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>小令 Tinymand · 每周开销 / Weekly CSV</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#212622;--muted:#5b6661;--line:#dfe2dc;--paper:#f6f6f1;--green:#125941;--gold:#f3c77c}
+body{background:var(--paper);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;margin:0;-webkit-font-smoothing:antialiased}
+[hidden],:lang(en)>[data-zh],html:not([lang="en"]) [data-en]{display:none!important}
+.shell{max-width:1100px;margin:auto;padding:0 38px 44px}
+button,input,select{font:inherit}button{cursor:pointer;color:inherit;background:none;border:0;padding:0}button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #b77416;outline-offset:4px}
+a{color:var(--green)}
+header,nav,.row,.actions,.topline{display:flex;align-items:center}
+header{height:79px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:11px;align-items:center;font-size:18px;letter-spacing:-.4px;font-weight:700}
+.logo{width:32px;height:32px;padding:5px;border-radius:10px;background:#212822;fill:var(--gold)}
+nav{gap:17px}.switch{display:flex;padding:3px;border:1px solid #d5dbd3;border-radius:9px;gap:2px}
+.switch button{font-size:13px;padding:4px 12px;border-radius:6px;color:#4a534d}
+.switch button[aria-pressed=true]{background:#27362f;color:white}
+.eyebrow{font:600 11.5px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--green);letter-spacing:1.3px}
+main{padding-top:36px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(31px,4.2vw,47px);line-height:1.21;letter-spacing:-.05em;margin:10px 0 11px;font-weight:720}
+.sub{color:var(--muted);font-size:16px;max-width:830px}
+.topline{justify-content:space-between;gap:15px}
+.pill{color:var(--green);font-size:12px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.pill:before{content:"";width:7px;height:7px;background:#288362;border-radius:50%}
+.duo{display:grid;grid-template-columns: .95fr 1.12fr;gap:19px;margin:26px 0 18px}
+.panel{border:1px solid var(--line);background:white;border-radius:21px;padding:25px 27px;min-width:0;display:flex;flex-direction:column}
+.row{justify-content:space-between;gap:11px}h2{font-size:20px;line-height:1.4;letter-spacing:-.03em}h3{font-size:15px;line-height:1.45}
+.small{font-size:13px;color:var(--muted)}
+.files{margin:16px 0 19px;max-height:234px;overflow:auto}
+.file{padding:11px 0;border-bottom:1px solid #ebede9;display:flex;align-items:center;gap:12px}
+.file:last-child{border-bottom:0}.file b{font-size:14px;font-weight:560;overflow-wrap:anywhere;flex:1}.file span{white-space:nowrap}
+.tag{font:700 11px/28px ui-monospace,Consolas,monospace;color:var(--green);background:#e3f1e9;border-radius:6px;padding:0 8px}
+.action{padding:10px 15px;line-height:1.45;border-radius:10px;font-weight:600;font-size:14px;min-height:43px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.action svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.primary{background:var(--green);color:white}.primary:hover{background:#174b39}.link{color:var(--green);font-weight:600;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+.actions{gap:14px;flex-wrap:wrap;margin-top:auto}
+.report{background:#182d26;color:#fff;border-color:#182d26;position:relative;overflow:hidden}
+.report .small{color:#bfcec5}
+.report .eyebrow{color:var(--gold)}.report .row{align-items:baseline}
+#total{font-size:47px;font-weight:600;letter-spacing:-1.9px;line-height:1.25;font-variant-numeric:tabular-nums;margin-top:3px}
+#weeks{margin:11px 0 17px;max-height:230px;overflow:auto;font-variant-numeric:tabular-nums}
+.week{display:grid;grid-template-columns:1fr auto auto;gap:12px 15px;align-items:center;padding:8px 0}
+.week span:first-child{font-size:13px}.week strong{font-weight:650;font-size:16px;min-width:56px;text-align:right}
+.bar{grid-column:1/-1;height:4px;border-radius:10px;background:#324a41;overflow:hidden;margin-top:-6px}.bar i{display:block;height:100%;background:var(--gold);border-radius:8px}
+.bar.negative i{background:#f1a99c}
+.download{background:var(--gold);color:#17251f}.download:hover{background:#ffda9a}.download:disabled{opacity:.45;cursor:default}
+.error{padding:12px 15px;border-radius:10px;background:#fff0e4;color:#812810;overflow-wrap:anywhere;margin:12px 0}
+.check{margin:0 0 27px;font-size:14px;line-height:1.65;color:#405048;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.info{background:#fff;border:1px solid var(--line);border-radius:19px;padding:24px 27px;margin:23px 0 18px}
+.instruct{display:grid;grid-template-columns:repeat(3,1fr);gap:25px;margin:20px 0 12px}
+.step{display:flex;align-items:center;gap:10px;margin-bottom:9px}.step span:first-child.num{display:inline-grid;place-items:center;color:var(--green);font:650 13px ui-monospace,monospace;min-width:27px;height:27px;background:#e5f1e9;border-radius:50%}
+.instruct p,details p,li{color:#424e45;font-size:14px}.instruct p{line-height:1.7}
+details{padding:14px 0;border-top:1px solid var(--line)}
+details p,details ul,details ol{margin:10px 0 0}
+li+li{margin-top:7px}ol,ul{padding-left:24px}
+summary{cursor:pointer;font-weight:620;line-height:1.5}
+.warning{border-left:3px solid #dfa757;padding:3px 12px;margin:17px 0 3px;font-size:13px;color:#5d4b30}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;border-radius:4px;background:#f0f1ed;padding:1px 4px;color:#234637;font-size:.93em;overflow-wrap:anywhere}
+footer{font-size:12px;color:var(--muted);margin-top:24px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 0}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:780px){.shell{padding:0 18px 30px}header{height:68px}main{padding-top:24px}.panel,.info{padding:19px}.duo,.instruct{grid-template-columns:1fr;gap:14px}.files{margin:9px 0 13px}.pill{display:none}.brand{font-size:16px;gap:7px}.switch button{padding:4px 9px}.week{gap:11px 8px}.week span:first-child{font-size:12px}#total{font-size:41px}.info>.row{flex-wrap:wrap}.sub{font-size:14px}}
+@media(max-width:360px){.shell{padding:0 11px 20px}.panel{padding:15px}.week span:first-child{overflow-wrap:anywhere}.brand{font-size:15px}.logo{width:27px;height:27px}.switch button{padding:4px 7px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+<div class="brand"><svg viewBox="0 0 24 24" class="logo" aria-hidden="true"><path d="M12 0C13.4 8.3 15.7 10.6 24 12 15.7 13.4 13.4 15.7 12 24 10.6 15.7 8.3 13.4 0 12 8.3 10.6 10.6 8.3 12 0Z"/></svg>小令 Tinymand</div>
+<nav><span class="pill"><span data-zh>只在本机处理</span><span data-en>Local only</span></span>
+<div class="switch"><button id="zh" aria-pressed="true">中文</button><button id="en" aria-pressed="false">English</button></div></nav>
+</header>
+<main>
+<div class="topline"><span class="eyebrow">WEEKLY CSV &nbsp; / &nbsp; 01</span><a href="#install" class="link"><span data-zh>加到小令 ↓</span><span data-en>Add to Tinymand ↓</span></a></div>
+<h1><span data-zh>这周花了多少？</span><span data-en>What did I spend this week?</span></h1>
+<p class="sub"><span data-zh>把几份开销表合在一起，按周一到周日汇总。先试示例，也可以选择自己的 CSV。</span><span data-en>Combine expense sheets into Monday–Sunday totals. Try the sample or choose your own CSV files.</span></p>
+<noscript>请用支持 JavaScript 的浏览器打开此页，或查看包内说明。 / Open in a browser with JavaScript, or see the included guide.</noscript>
+<div class="duo">
+<section class="panel">
+<div class="row"><h2 id="kind">示例账单</h2><span class="small" id="count"></span></div>
+<div id="files" class="files"></div>
+<div class="actions"><button class="action primary" id="pick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h8l3 3h9v11H2zM12 11v7M8.5 14.5h7"/></svg><span data-zh>选择我的 CSV</span><span data-en>Choose my CSVs</span></button>
+<input hidden id="chooser" type="file" accept=".csv,text/csv" multiple>
+<button class="link" id="reset"><span data-zh>还原示例</span><span data-en>Reset sample</span></button></div>
+</section>
+<section class="panel report" aria-live="polite">
+<div class="row"><span class="eyebrow" id="reportName">WEEKLY.CSV</span><span class="small" id="periods"></span></div>
+<strong id="total">—</strong><div id="weeks"></div>
+<div class="actions"><button class="action download" id="download" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-zh>另存 weekly.csv</span><span data-en>Save weekly.csv</span></button><small class="small"><span data-zh>仅含日期、笔数和合计</span><span data-en>Dates, counts and totals only</span></small></div>
+</section>
+</div>
+<div hidden class="error" role="alert" id="error"></div>
+<div class="check" id="hint"><span id="tip"></span><button class="link" id="add"></button></div>
+<details id="format"><summary><span data-zh>我的表格要长什么样？</span><span data-en>What should my CSV look like?</span></summary>
+<p><span data-zh>第一行按顺序写 <code>日期,项目,金额</code> 或 <code>date,item,amount</code>。另存为 UTF-8 CSV，使用英文逗号分隔。示例如下。</span><span data-en>The header must be <code>date,item,amount</code> or <code>日期,项目,金额</code>. Save as comma-separated UTF-8 CSV.</span></p>
+<table><thead><tr><th>date</th><th>item</th><th>amount</th></tr></thead><tbody><tr><td>2026-12-21</td><td>Lunch</td><td>28.00</td></tr><tr><td>2026-12-23</td><td>Bus</td><td>6.00</td></tr></tbody></table>
+<p><span data-zh>一行一笔，日期写成年-月-日，退款用负数。统一币种，不加货币符号或千分位。最多 50 个文件，合计 5 MiB、50,000 笔。相同记录也会累加，请避免重复选入同一批账单。</span><span data-en>One entry per row. Use YYYY-MM-DD, one currency, up to two decimals, and negative amounts for refunds. Omit currency signs and thousands separators. Up to 50 files, 5 MiB total and 50,000 rows. Every occurrence counts. Avoid overlapping exports.</span></p>
+</details>
+<details><summary><span data-zh>离线试算和小令按键有什么区别？</span><span data-en>Browser preview or Tinymand key?</span></summary>
+<p><span data-zh>本页使用内置样表，或只读取你手动选择的文件。点击保存后，文件进入浏览器下载位置。预览不会改动 Input、写入小令历史或设置定时任务。脚本每次读取 Input 的 CSV，报表保存在 Reports 文件夹里。</span><span data-en>This page uses built-in sample data or files you select. Saving uses your browser’s download location. It never edits Input, records a run in Tinymand or schedules a task. The script reads CSV files from Input and saves reports to Reports.</span></p>
+</details>
+<section class="info" id="install">
+<div class="row"><h2><span data-zh>把周报放到小令的按键上</span><span data-en>Make it a Tinymand key</span></h2>
+<div class="switch"><button id="mac" aria-pressed="true">Mac</button><button id="win" aria-pressed="false">Windows</button></div></div>
+<div class="instruct">
+<div><div class="step"><span class="num">1</span><h3><span data-zh>导入按键</span><span data-en>Import the key</span></h3></div><p><span data-zh>先把整个文件夹放到固定位置。点小令星芒里的「导入工具包」，选 <code>Weekly.tinymandkit</code>。</span><span data-en>Keep the extracted folder together in a permanent location. Select Import toolkit in Tinymand and choose <code>Weekly.tinymandkit</code>.</span></p></div>
+<div><div class="step"><span class="num">2</span><h3><span data-zh>选本机脚本</span><span data-en>Bind your script</span></h3></div><p><span data-zh>选同一文件夹的 <code class="scriptName">Weekly.sh</code>。导入后先在管理中心点「编辑」。</span><span data-en>Choose <code class="scriptName">Weekly.sh</code> in this folder. Open the tool in the management window and click Edit.</span></p></div>
+<div><div class="step"><span class="num">3</span><h3><span data-zh>选好结果位置</span><span data-en>Choose the output</span></h3></div><p id="targetNote"></p></div>
+</div>
+<p class="warning"><span data-zh>看懂并确认脚本后，点「运行」。在 Reports 中查看 weekly.csv。想试更新，就把 Try 里的 04-more.csv 复制到 Input，再运行一次。换成自己的数据前，先移出全部示例。保留各周文件才能看到完整周报。</span><span data-en>Review the script and approve it only if you trust it. Click Run. Look for weekly.csv in Reports. Try copying 04-more.csv from Try into Input, then run again. Remove all examples from Input before adding your CSVs. Keep earlier weeks in Input if you want them included.</span></p>
+</section>
+<details id="schedule"><summary><span data-zh>如何设置每周一自动运行？</span><span data-en>Want to run it every Monday?</span></summary>
+<p id="automation"></p>
+<p><span data-zh>详细步骤和停用方法见同目录的 <code>GUIDE.txt</code>。下载与导入都不会新增系统任务。先手动试跑。系统拦截脚本时保留安全设置，改用本页手动试算即可。</span><span data-en>See <code>GUIDE.txt</code> for setup and removal. No scheduled task is installed on download or import. Test manually first. If your system blocks scripts, keep your security settings and use this page manually.</span></p>
+</details>
+<details><summary><span data-zh>为什么有时显示“文件未更新”？</span><span data-en>Why does the key say “No file update”?</span></summary>
+<p><span data-zh>小令按键每次都会重算 Input 中的所有表。合计和笔数没变，就保留原报表。结果有变化时，旧版先存入 <code>Reports/History</code>。如果报错，请先检查日期、金额、表头和文件编码，关闭正打开周报的表格软件后重试。</span><span data-en>Every run recomputes the totals. Identical results leave the file untouched. When results change, the previous version goes into <code>Reports/History</code>. If something fails, check the dates, amounts, header and encoding. Close the report in your spreadsheet app, then retry.</span></p>
+</details>
+</main>
+<footer>小令 Tinymand &nbsp; · &nbsp; Weekly CSV &nbsp; · &nbsp; <span data-zh>本地示例，未连接外部服务。请勿公开上传真实账单。</span><span data-en>Offline example. Keep private expenses out of public posts.</span></footer>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let english=!/^zh/i.test(navigator.language), windows=/Windows/i.test(navigator.userAgent);
+let current=null, revision=0, problem=null;
+const tr=(zh,en)=>english?en:zh;
+const samples=[
+  ['01-food.csv','date,item,amount\n2026-12-21,午餐 Lunch,28.00\n2026-12-28,早餐 Breakfast,15.00'],
+  ['02-travel.csv','date,item,amount\n2026-12-23,公交 Bus,6.00\n2027-01-03,车票 Tickets,28.00'],
+  ['03-other.csv','date,item,amount\n2026-12-27,"本子,笔 Stationery",51.50']
+];
+function csvRows(text) {
+  const rows=[];let row=[],field='',state=0;
+  const column=()=>{row.push(field.trim());field='';state=0};
+  const finish=()=>{if(row.length||field.trim()||state===2){column();rows.push(row)}row=[];field='';state=0};
+  function malformed(){throw Error(tr('请检查 CSV 引号。','Check CSV quotes.'))}
+  text=text.replace(/^\uFEFF/,'');
+  if(text.includes('\0'))throw Error(tr('请另存为 UTF-8 CSV。','Save as UTF-8 CSV.'));
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(state===1){
+      if(ch==='"'){if(text[i+1]==='"'){field+='"';i++}else state=2}
+      else field+=ch;
+    }else if(ch===','){column();if(row.length>=3)throw Error(tr('每行必须有三列。','Expected exactly three columns.'))}
+    else if(ch==='\r'||ch==='\n'){if(ch==='\r'&&text[i+1]==='\n')i++;finish()}
+    else if(state===2){if(!/\s/.test(ch))malformed()}
+    else if(ch==='"'){if(field.trim())malformed();state=1;field=''}
+    else field+=ch;
+    if(rows.length>50001)throw Error(tr('最多 50,000 笔。','Maximum 50,000 entries.'));
+  }
+  if(state===1)malformed();finish();return rows;
+}
+function money(cents){return (cents<0n?'-':'')+(cents<0n?-cents:cents)/100n+'.'+String((cents<0n?-cents:cents)%100n).padStart(2,'0')}
+function collect(files,demo=false,extra=false){
+  let sum=0n,entries=0;const weeks=new Map(),sources=[];
+  const iso=t=>new Date(t).toISOString().slice(0,10);
+  for(const [name,content] of files){
+    let rows;try{rows=csvRows(content)}catch(e){throw Error(name+' · '+e.message)}
+    const head=rows.shift();
+    if(!head||head.length!==3||!['date,item,amount','日期,项目,金额'].includes(head.join(',').toLowerCase()))throw Error(name+tr(' · 第一行须为 date,item,amount 或 日期,项目,金额。',' · Expected date,item,amount in the first row.'));
+    if(!rows.length)throw Error(name+tr(' · 没有数据。',' · No entries.'));
+    sources.push([name,rows.length]);
+    for(const [i,row] of rows.entries()){
+      if(++entries>50000)throw Error(tr('最多 50,000 笔。','Maximum 50,000 entries.'));
+      const tag=name+tr(' · 第 '+(i+1)+' 笔',' · entry '+(i+1))+' · ';
+      const [day,,amount]=row;
+      if(row.length!==3)throw Error(tag+tr('需要三列。','Expected three columns.'));
+      const t=Date.parse(day+'T00:00:00Z');
+      if(!/^(19|20)\d\d-\d\d-\d\d$/.test(day)||!Number.isFinite(t)||iso(t)!==day)throw Error(tag+tr('日期请写成 2026-12-21 这样的格式。','Use a valid date like 2026-12-21.'));
+      if(!/^-?\d{1,9}(\.\d{1,2})?$/.test(amount))throw Error(tag+tr('金额请写成 12.50 这样的格式。','Use an amount like 12.50.'));
+      const [unit,fraction='']=amount.replace(/^-/,'').split('.');
+      const value=BigInt(unit+fraction.padEnd(2,'0'))*(amount.startsWith('-')?-1n:1n);
+      const monday=t-((new Date(t).getUTCDay()+6)%7)*86400000;
+      const k=iso(monday),v=weeks.get(k)||{start:k,end:iso(monday+6*86400000),n:0,cents:0n};
+      v.n++;v.cents+=value;sum+=value;weeks.set(k,v);
+    }
+  }
+  return {sources,entries,sum,demo,extra,weeks:[...weeks.values()].sort((a,b)=>a.start.localeCompare(b.start))};
+}
+function report(c){return '\uFEFF周一 (Mon),周日 (Sun),笔数 (Count),合计 (Total)\r\n'+c.weeks.map(w=>[w.start,w.end,w.n,money(w.cents)].join(',')+'\r\n').join('')}
+function cell(tag,text,style=''){const e=document.createElement(tag);e.className=style;e.textContent=text;return e}
+function view(){
+  document.documentElement.lang=english?'en':'zh-CN';
+  for(const [id,on] of [['en',english],['zh',!english],['mac',!windows],['win',windows]])$(id).setAttribute('aria-pressed',String(on));
+  document.querySelectorAll('.scriptName').forEach(el=>el.textContent=windows?'Weekly.ps1':'Weekly.sh');
+  $('targetNote').textContent=windows?tr('在「结果文件或目录」选 Reports 目录，勾选「文件名每次不同，由脚本报告结果」，保存。','Choose Reports under Output file or folder, turn on the file name report option and save.'):tr('在「结果位置」选 Reports，勾选「文件名每次不同，由工具报告结果」，保存。','Choose Reports under Output, turn on the file name report option and save.');
+  $('automation').textContent=windows?tr('Windows 11 可在「任务计划程序」创建每周任务，运行已审核的 Weekly.ps1。计划任务由系统执行，不会产生小令运行记录。','Use Windows Task Scheduler to run the reviewed Weekly.ps1 weekly. Windows runs it directly, outside Tinymand history.'):tr('在支持自动化的 macOS 26 或更新版本中，用「快捷指令」选择小令的「运行工具」，指定每周一。没有自动化入口时请用小令按键。','On macOS 26 or later, add Tinymand’s Run Tool action to Shortcuts and use a Monday time trigger. If unavailable, use your Tinymand key.');
+  $('error').hidden=!problem;$('error').textContent=problem||'';
+  $('files').replaceChildren();$('weeks').replaceChildren();$('download').disabled=!current;
+  $('hint').hidden=!current;$('add').hidden=!current?.demo;
+  $('reportName').textContent=tr('全部周合计','TOTAL ACROSS WEEKS');
+  if(!current){
+    $('total').textContent='—';$('periods').textContent='';$('count').textContent='';$('kind').textContent=problem?tr('请重新选择','Select again'):tr('正在读取','Reading files');return;
+  }
+  const c=current;
+  $('kind').textContent=c.demo?tr('示例账单','Sample expenses'):tr('我的账单','My expenses');
+  $('count').textContent=tr(c.sources.length+' 份 CSV · '+c.entries+' 笔',c.sources.length+' CSV · '+c.entries+' entries');
+  for(const [name,n] of c.sources){
+    const line=cell('div','','file');line.append(cell('span','CSV','tag'),cell('b',name),cell('span',tr(n+' 笔',n+(n===1?' entry':' entries')),'small'));$('files').append(line)
+  }
+  $('periods').textContent=tr(c.weeks.length+' 周 · 周一至周日',c.weeks.length+(c.weeks.length===1?' week':' weeks')+' · Mon–Sun');
+  $('total').textContent=money(c.sum);
+  const biggest=Math.max(1,...c.weeks.map(w=>Math.abs(Number(w.cents))));
+  for(const w of c.weeks){
+    const line=cell('div','','week'),bar=cell('div','','bar'+(w.cents<0n?' negative':''));
+    const fill=cell('i','');fill.style.width=(100*Math.abs(Number(w.cents))/biggest)+'%';bar.append(fill);
+    line.append(cell('span',w.start+' – '+w.end),cell('span',tr(w.n+' 笔',w.n+'×'),'small'),cell('strong',money(w.cents)),bar);$('weeks').append(line)
+  }
+  $('tip').textContent=c.demo?(c.extra?tr('已在第二周加了 10.00，周合计从 43.00 变成 53.00。','Added 10.00 in week two. Its total went from 43.00 to 53.00.'):tr('试试看，给第二周加一笔开销。','Try adding an expense to week two.')):tr('当前只使用你选择的文件，样表未计入。','Only your selected files are included.');
+  $('add').textContent=c.extra?tr('撤销这笔','Undo'):tr('＋ 加一笔 10.00','＋ Add 10.00');
+}
+function sample(extra=false){
+  revision++;problem=null;const rows=samples.map(a=>[...a]);
+  if(extra)rows[2][1]+='\n2026-12-29,Books,10.00';
+  current=collect(rows,true,extra);view()
+}
+async function choose(input){
+  const files=Array.from(input);if(!files.length)return;const rev=++revision;
+  current=null;problem=null;view();
+  try{
+    if(files.length>50||files.reduce((s,f)=>s+f.size,0)>5*1024*1024)throw Error(tr('最多 50 份 CSV，合计不超过 5 MiB。','Maximum 50 CSV files and 5 MiB total.'));
+    if(files.some(f=>!f.name.toLowerCase().endsWith('.csv')||/^(\.|~\$)/.test(f.name)))throw Error(tr('请选择 CSV，跳过隐藏或临时文件。','Select CSV files only, excluding temporary and hidden files.'));
+    const data=await Promise.all(files.map(async f=>{
+      try{return [f.name,new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())]}
+      catch{throw Error(f.name+tr(' · 请检查 UTF-8 编码。',' · Check UTF-8 encoding.'))}
+    }));
+    if(rev!==revision)return;
+    current=collect(data)
+  }catch(e){if(rev!==revision)return;problem=e.message}
+  view();
+}
+$('zh').onclick=()=>{english=false;view()};$('en').onclick=()=>{english=true;view()};
+$('mac').onclick=()=>{windows=false;view()};$('win').onclick=()=>{windows=true;view()};
+$('add').onclick=()=>sample(!current.extra);$('reset').onclick=()=>sample();
+$('pick').onclick=()=>$('chooser').click();
+$('chooser').onchange=()=>{choose($('chooser').files);$('chooser').value=''};
+$('download').onclick=()=>{
+  if(!current)return;
+  const url=URL.createObjectURL(new Blob([report(current)],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='weekly.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+};
+sample();
+</script>
+</body>
+</html>

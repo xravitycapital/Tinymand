@@ -1,0 +1,9 @@
+*.csv -text
+*.ps1 -text
+*.sh text eol=lf
+*.zip binary
+*.png binary
+*.html text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.tinymandkit text eol=lf

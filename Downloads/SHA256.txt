@@ -1,0 +1,2 @@
+57a890f172c31f66ceae50325c282250bb0be3488382c1dacea58755ea019c39  Tinymand-Weekly-CSV-Mac.zip
+2f421ad6b514d147658c3af0b9b504bbd94d13440e90c42f5de2ab58b5f38235  Tinymand-Weekly-CSV-Windows.zip

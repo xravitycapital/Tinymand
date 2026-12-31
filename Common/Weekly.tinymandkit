@@ -1,0 +1,24 @@
+{
+  "format": "taprow.kit",
+  "version": 1,
+  "name": "每周开销 · Weekly",
+  "about": "只导入一个按键。选择同一文件夹内的 Weekly.sh 或 Weekly.ps1，核对后确认。读取 Input 中的 CSV，把每周汇总写到 Reports。 / Bind the local script for your platform. Review it before use.",
+  "layout": {
+    "format": "taprow.layout",
+    "version": 1,
+    "keys": [
+      {
+        "id": "key-1",
+        "title": "每周汇总 CSV",
+        "kind": "script",
+        "mode": "managed",
+        "category": "Reports",
+        "favorite": true,
+        "symbol": "chart.bar",
+        "target": "key-1.target",
+        "steps": []
+      }
+    ]
+  },
+  "scripts": {}
+}
