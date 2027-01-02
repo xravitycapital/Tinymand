@@ -9,7 +9,10 @@ struct Home: View {
             Sidebar().frame(width:196)
             Rectangle().fill(Color.rule).frame(width:1)
             LibraryView()
-            if let item = store.current {
+            if store.selection.editing {
+                Rectangle().fill(Color.rule).frame(width:1)
+                BatchDetail().frame(width:min(365,max(313,space.size.width*0.3)))
+            } else if let item = store.current {
                 Rectangle().fill(Color.rule).frame(width:1)
                 Detail(item:item).id(item.id).frame(width:min(365,max(313,space.size.width*0.3)))
             }
@@ -46,6 +49,7 @@ struct Sidebar: View {
             ScrollView {
                 VStack(alignment:.leading,spacing:3) {
                     ForEach([SectionID.all,.stars,.running,.recent],id:\.self) { NavRow(scope:$0) }
+                    if store.count(.cleanup)>0 {NavRow(scope:.cleanup)}
                     if !store.categories.isEmpty {
                         heading(L("分类"))
                         ForEach(store.categories,id:\.self) { NavRow(scope:.group($0)) }
@@ -57,7 +61,7 @@ struct Sidebar: View {
                             Spacer()
                         }.foregroundStyle(Color.muted).padding(.leading,12).padding(.top,18).padding(.bottom,5).contentShape(Rectangle())
                     }.accessibilityValue(expanded ? L("已展开") : L("已收拢"))
-                    if expanded { ForEach(Self.upkeep,id:\.self) { NavRow(scope:$0) } }
+                    if expanded { ForEach(Self.upkeep.filter{$0 != .cleanup || store.count(.cleanup)==0},id:\.self) { NavRow(scope:$0) } }
                 }.padding(.horizontal,12)
             }.scrollIndicators(.hidden)
             VStack(spacing:0) {
@@ -82,7 +86,7 @@ struct NavRow: View {
         Button { store.navigate(scope) } label: {
             HStack(spacing:10) {
                 Image(systemName:scope.icon).frame(width:20).foregroundStyle(selected ? Color.ink : .muted)
-                Text(scope.name).lineLimit(1)
+                Text(scope.name).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength:2)
                 Text(count > 0 && scope.counts ? "\(count)" : "").font(.system(size:12,weight:.medium,design:.rounded))
                     .foregroundStyle(Color.muted)
@@ -105,7 +109,12 @@ struct LibraryView: View {
             Image(systemName:emptyPad ? "square.grid.2x2" : store.data.items.isEmpty ? "square.stack.3d.up" : "magnifyingglass")
                 .font(.system(size:36,weight:.light)).foregroundStyle(Color.muted)
             if store.data.needsWelcome == true { Onboarding() }
-            else if emptyPad {
+            else if !store.query.isEmpty || store.kind != .all || store.modeFilter != nil || store.selection.unused {
+                Text(L("没有找到匹配的工具")).font(.title3.weight(.semibold))
+                Button(L("清除筛选")) {
+                    store.query="";store.kind = .all;store.modeFilter=nil;store.selection.unused=false;search=true
+                }.buttonStyle(ActionStyle())
+            } else if emptyPad {
                 Text(L("这个空间还没有按键")).font(.title3.weight(.semibold))
                 if let current = store.data.currentSpace, store.data.items.contains(where:{ !$0.isArchived }) {
                     Text(L("选择已有工具，或添加新的文件和应用。")).foregroundStyle(Color.muted)
@@ -143,18 +152,38 @@ struct LibraryView: View {
                 HStack(spacing:7) {
                     Image(systemName:"magnifyingglass").font(.system(size:12.5)).foregroundStyle(Color.muted)
                     TextField(L("搜索，或描述一下"),text:$store.query).textFieldStyle(.plain)
-                        .focused($search).onSubmit { if let item = store.current { store.selected = item.id; search = false } }
+                        .focused($search).onSubmit { if let item = store.current { store.selected = item.id; search = false;listFocus=true } }
                     if !store.query.isEmpty {
                         Button { store.query = "" } label: { Image(systemName:"xmark.circle.fill") }.buttonStyle(.plain).foregroundStyle(Color.muted).accessibilityLabel(L("清除"))
                     }
                 }.padding(.horizontal,9).frame(height:30).frame(minWidth:130,maxWidth:210)
                     .background(Color.white.opacity(search ? 0.10 : 0.06),in:RoundedRectangle(cornerRadius:8)).help("⌘F")
                 if store.scope == .modes { AdviceFilter() } else { ListOptions() }
-                AddMenu()
+                if store.selection.editing || !items.isEmpty {
+                    Button {
+                        if store.selection.editing {store.selection.reset()}
+                        else {store.selection.editing=true;search=false;listFocus=true}
+                    } label: {
+                        Label(L(store.selection.editing ? "完成":"多选"),systemImage:store.selection.editing ? "checkmark":"checklist")
+                            .lineLimit(1).minimumScaleFactor(0.78)
+                    }.buttonStyle(.plain).foregroundStyle(store.selection.editing ? Color.sea:Color.ink)
+                }
+                if !store.selection.editing {AddMenu()}
             }.padding(.leading,23).padding(.trailing,17).padding(.top,32).padding(.bottom,14)
+            RemovalBanner()
             if store.discovery != nil { DiscoveryBanner().padding(.horizontal,22).padding(.bottom,12) }
             let fresh = store.data.arrived
-            if let first = fresh.first, store.query.isEmpty, store.scope == .all {
+            if store.selection.editing {
+                HStack {
+                    Button(L("全选")){store.selectAllVisible();listFocus=true}.disabled(items.isEmpty)
+                    Text(L("已选 %@ 个",String(store.selectedTools.count))).foregroundStyle(Color.sea)
+                    Spacer()
+                    Toggle(L("无运行记录"),isOn:Binding(get:{store.selection.unused},set:{_ in store.toggleUnused()}))
+                        .toggleStyle(.checkbox).help(L("使用次数仅统计小令内的操作。"))
+                    Button(L("清空选择")){store.selection.reset(keepingMode:true)}.disabled(store.selection.ids.isEmpty)
+                }.font(.callout).controlSize(.small).lineLimit(2).minimumScaleFactor(0.8)
+                    .padding(.horizontal,22).padding(.bottom,10)
+            } else if let first = fresh.first, store.query.isEmpty, store.scope == .all {
                 ArrivalCard(item:first,others:fresh.count-1,host:.library).padding(.horizontal,22).padding(.bottom,12)
             } else if let hint = store.searchHint {
                 Text(hint).font(.callout).foregroundStyle(Color.muted).padding(.horizontal,23).padding(.bottom,9)
@@ -173,10 +202,10 @@ struct LibraryView: View {
                     }
                 }.padding(.horizontal,23).padding(.bottom,10)
             }
-            if store.scope == .modes {
+            if store.scope == .modes && !store.selection.editing {
                 Text(L("选中一个工具，看看能不能省掉终端窗口。你不确认就不会改。")).font(.callout).foregroundStyle(Color.muted).padding(.horizontal,23).padding(.bottom,9)
             }
-            if store.scope == .cleanup || store.scope == .shelf {
+            if !store.selection.editing && (store.scope == .cleanup || store.scope == .shelf) {
                 Text(store.scope == .cleanup ? L("先核对用途。收起只隐藏入口，不删除文件。") : L("点“恢复显示”即可放回原来的列表。"))
                     .font(.callout).foregroundStyle(Color.muted).padding(.horizontal,23).padding(.bottom,9)
             }
@@ -200,8 +229,31 @@ struct LibraryView: View {
                             }
                         }.padding(.horizontal,11).padding(.bottom,58)
                     }.focusable().focused($listFocus).focusEffectDisabled()
-                        .onKeyPress(.upArrow) { store.moveSelection(by:-1); return .handled }
-                        .onKeyPress(.downArrow) { store.moveSelection(by:1); return .handled }
+                        .onKeyPress { key in
+                            guard store.sheet==nil,!search else {return .ignored}
+                            if key.modifiers.contains(.command),key.characters.lowercased()=="a" {
+                                store.selectAllVisible();return .handled
+                            }
+                            if key.modifiers.contains(.command),key.characters.lowercased()=="z",store.canUndoRemoval {
+                                store.undoRemoval();return .handled
+                            }
+                            if key.key == .delete || key.key == .deleteForward {
+                                let rows=store.selection.editing ? store.selectedTools : store.current.map{[$0]} ?? []
+                                if !rows.isEmpty {store.requestRemoval(rows)}
+                                return .handled
+                            }
+                            if key.key == .upArrow || key.key == .downArrow {
+                                let anchor=store.current?.id
+                                store.moveSelection(by:key.key == .upArrow ? -1:1)
+                                if key.modifiers.contains(.shift),let id=store.selected {
+                                    store.selection.pick(id,ordered:items.map(\.id),focus:anchor,extend:true,add:key.modifiers.contains(.command))
+                                }
+                                return .handled
+                            }
+                            if key.key == .space,store.selection.editing,let current=store.current {store.pickRow(current.id);return .handled}
+                            return .ignored
+                        }
+
                         .onChange(of:selected) { _,id in if let id { proxy.scrollTo(id) } }
                 }
             }
@@ -209,7 +261,14 @@ struct LibraryView: View {
             .overlay(alignment:.bottom) { Toast() }
             .onChange(of:store.focusRequest) { _,_ in search = true; store.wantsSearch = false }
             .onAppear { if store.wantsSearch { store.wantsSearch = false; DispatchQueue.main.async { search = true } } }
-            .onExitCommand { if !store.dismissPadStep() { store.query = ""; search = false } }
+            .onChange(of:items.map(\.id)) { _,ids in
+                if store.selection.editing && !store.selection.ids.isSubset(of:ids) {store.selection.ids.formIntersection(ids)}
+            }
+            .onExitCommand {
+                if store.sheet != nil { _=store.dismissPadStep() }
+                else if store.selection.editing {store.selection.reset()}
+                else {store.query = "";search=false}
+            }
     }
 }
 /// Says what just happened, then goes away. Nothing is shown while there is nothing to say.
@@ -274,13 +333,22 @@ struct ToolRow: View {
     @EnvironmentObject var store: Store
     let id: UUID
     let focusList: () -> Void
-    private var chosen: Bool { store.rowIsSelected(id) }
+    private var chosen: Bool {store.selection.editing ? store.selection.ids.contains(id):store.rowIsSelected(id)}
+    private func pick() {
+        let flags=NSEvent.modifierFlags
+        store.pickRow(id,extend:flags.contains(.shift),add:flags.contains(.command))
+        focusList()
+    }
     @State private var hover = false
     var body: some View {
         if let current = store.currentRecord(id) { row(current) }
     }
     private func row(_ item: Tool) -> some View {
         HStack(spacing:12) {
+            if store.selection.editing {
+                Image(systemName:chosen ? "checkmark.square.fill":"square")
+                    .font(.system(size:16)).foregroundStyle(chosen ? Color.sea : Color.muted)
+            }
             Glyph(item:item,size:32,on:store.live(item).active)
             VStack(alignment:.leading,spacing:3) {
                 Text(verbatim:LocaleSettings.label(item.title)).font(.system(size:13.5,weight:.medium)).lineLimit(1).truncationMode(.middle)
@@ -294,11 +362,13 @@ struct ToolRow: View {
                 } else if store.showsUsage { UsageLine(item:item) }
                 else { Text(store.about(item)).font(.system(size:12)).foregroundStyle(Color.muted).lineLimit(1).truncationMode(.middle).help(store.about(item)) }
             }.frame(maxWidth:.infinity,alignment:.leading)
-            if hover && !item.isArchived && store.scope != .cleanup {
+            if !store.selection.editing && hover && !item.isArchived && store.scope != .cleanup {
                 SmallButton(icon:store.data.isPinned(item) ? "star.fill" : "star",name:store.data.isPinned(item) ? L("移出常用") : L("加入常用")) { store.toggle(item) }
             }
             if store.scope != .cleanup && store.scope != .shelf && store.live(item).notable { Indicator(value:store.live(item)) }
-            if store.scope == .modes {
+            if store.selection.editing {
+                if store.data.isPinned(item) { Image(systemName:"star.fill").foregroundStyle(Color.sea).accessibilityLabel(L("常用")) }
+            } else if store.scope == .modes {
                 Button(L("查看建议")) { store.selected = item.id }.buttonStyle(ActionStyle(primary:false,height:27))
             } else if item.isArchived || store.scope == .cleanup {
                 Button(item.isArchived ? L("恢复显示") : L("收起")) { store.shelve(item) }.buttonStyle(ActionStyle(primary:false,height:27))
@@ -308,18 +378,24 @@ struct ToolRow: View {
             }
         }.padding(.horizontal,12).frame(height:store.showsUsage && store.suggestion(item) != nil ? 74 : 50)
             .background(Color.white.opacity(chosen ? 0.08 : hover ? 0.035 : 0),in:RoundedRectangle(cornerRadius:10))
-            .contentShape(Rectangle()).onTapGesture { store.selected = item.id; focusList() }
+            .contentShape(Rectangle()).onTapGesture {pick()}
             .accessibilityElement(children:.contain).accessibilityLabel(item.title + " · " + L(store.live(item).title))
             .accessibilityAddTraits(chosen ? .isSelected : [])
-            .accessibilityAction(named:Text(L("显示详情"))) { store.selected = item.id; focusList() }
+            .accessibilityAction {pick()}
+            .accessibilityAction(named:Text(L(store.selection.editing ? "多选":"显示详情"))) { pick() }
             .onHover { hover = $0 }.help(compactPath(item.path))
             .contextMenu {
+                if store.selection.editing {
+                    Button(L("移除或删除…"),role:.destructive) {store.requestRemoval(chosen ? store.selectedTools : [item])}
+                } else {
+                Button(L("多选")) {store.selection.editing=true;store.pickRow(item.id);focusList()}
                 Button(item.isArchived ? L("恢复显示") : L("收起此项")) { store.shelve(item) }
                 Button(store.data.isPinned(item) ? L("移出常用") : L("加入常用")) { store.toggle(item) }
                 if !item.isWorkflow { Button(L("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath:item.path)]) } }
                 Button(L("编辑…")) { store.sheet = .edit(item) }.disabled(store.busy(item))
                 Divider()
-                Button(L("移除…"),role:.destructive) { store.remove(item) }.disabled(store.busy(item))
+                Button(L("移除或删除…"),role:.destructive) { store.remove(item) }
+                }
             }
     }
 }

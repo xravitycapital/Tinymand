@@ -232,7 +232,7 @@ struct SpaceEditor: View {
                 }.buttonStyle(ActionStyle()).disabled(store.data.workspaceNameError(name,except:original?.id) != nil)
             }
         }.padding(24).sheetWidth(550)
-            .onAppear { ordered = ordered.filter { id in store.data.items.contains(where:{ $0.id == id && !$0.isArchived }) } }
+            .onAppear { if original == nil && name.isEmpty {name=store.suggestedSpaceName}; ordered = ordered.filter { id in store.data.items.contains(where:{ $0.id == id && !$0.isArchived }) } }
     }
 }
 

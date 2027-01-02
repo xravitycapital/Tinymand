@@ -138,6 +138,7 @@ struct PanelContent: View {
             switch panel {
             case .projects: ProjectPicker()
             case .maker: MakerPanel()
+            case .removal(let plan): RemovalReview(plan:plan)
             case .maintenance: MaintenanceView()
             case .input(let item,let spec): InputSheet(item:item,spec:spec)
             case .source(let item,let path): EditSource(item:item,path:path)

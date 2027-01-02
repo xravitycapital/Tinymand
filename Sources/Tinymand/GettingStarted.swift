@@ -48,8 +48,20 @@ struct Onboarding:View {
             Text(L("把第一个工具放上遥控器")).font(.title3.bold()).fixedSize(horizontal:false,vertical:true)
             Text(L("找到后先核对文件，确认不会运行它。")).foregroundStyle(Color.muted)
             Button { store.makeTool() } label: {
-                Label(L("做别的工具"),systemImage:"wand.and.stars").frame(maxWidth:.infinity)
+                Label(L("做一个工具"),systemImage:"wand.and.stars").frame(maxWidth:.infinity)
             }.buttonStyle(ActionStyle())
+            Button {
+                store.pickFiles(toPad:true)
+                if !store.data.items.isEmpty {store.completeWelcome()}
+            } label: {Label(L("已有工具，直接导入"),systemImage:"square.and.arrow.down").frame(maxWidth:.infinity)}
+                .buttonStyle(ActionStyle(primary:false))
+            Button {
+                do {try store.tryFirstTool();store.present(.maker)}
+                catch {store.alert(L("保存失败"),L(error.localizedDescription))}
+            } label: {Label(L("试用示例（无需 AI）"),systemImage:"doc.text").frame(maxWidth:.infinity)}
+                .buttonStyle(ActionStyle(primary:false))
+            DisclosureGroup(L("查找已有工具")) {
+                VStack(alignment:.leading,spacing:8) {
             Button { store.findProjects() } label: {
                 Label(L("发现 AI 工具"),systemImage:"sparkles").frame(maxWidth:.infinity)
             }.buttonStyle(ActionStyle(primary:false))
@@ -65,13 +77,12 @@ struct Onboarding:View {
                 Label(L("自动查找一次"),systemImage:"magnifyingglass").frame(maxWidth:.infinity)
             }.buttonStyle(ActionStyle(primary:false))
             Text(L("搜索本机和已连接的本地硬盘。搜索结束后不持续监控。")).font(.callout).foregroundStyle(Color.muted)
+                }.padding(.top,6)
+            }
             HStack {
-                Button(L("暂时跳过")) { store.completeWelcome() }.buttonStyle(.plain)
+                Button(L("暂时跳过")) {store.completeWelcome()}.buttonStyle(.plain)
                 Spacer()
-                Button(L("直接选择文件…")) {
-                    store.pickFiles(toPad:true)
-                    if !store.data.items.isEmpty { store.completeWelcome() }
-                }.buttonStyle(.plain).foregroundStyle(Color.link)
+                Button(L("设置 AI")) {store.openAISetup()}.buttonStyle(.plain).foregroundStyle(Color.link)
             }
         }.fixedSize(horizontal:false,vertical:true)
     }

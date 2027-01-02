@@ -1,10 +1,15 @@
-# 小令 Tinymand 1.5 · 数据与权限
+# 小令 Tinymand 1.6 · 数据与权限
 
 小令无账号体系、广告、遥测或云同步。运行脚本和打开应用会使用当前用户的权限。工具本身可能联网或读写文件。请先检查目标和它的依赖。
 
 ## 做别的工具和公开分享
 
-- 需求和提示词只在当前会话中生成。点击复制会写入系统剪贴板，其他设备或剪贴板管理软件可能同步它。由用户决定是否粘贴给 Codex 或 Claude。试运行会实际执行脚本，遵循现有权限、输出和历史设置。
+- 「让 AI 帮我做…」先在常用位置检查本机可执行文件，不查询账号。点击「登录」「检查登录」并确认后会启动对应的登录或状态命令。只有再主动确认发送，才通过本机 Codex CLI 或 Claude Code 交付需求。小令把界面语言、目标平台、任务格式和本轮文字传给它。追问时带上此次需求与此前问答，最终制作只使用修改后的提示词和制作要求。可在每次发送前展开查看。小令不会替你读取已有 AI 对话、剪贴板、项目文件、日志或整个工具库作为附件。
+- 使用在线或本地 API 时，模型名、服务地址和偏好保存在资料库旁的 AIConnections.json，不随工具包、社区草稿或手动配置备份导出。勾选记住密钥时，Mac 使用[钥匙串](https://developer.apple.com/documentation/security/using-the-keychain-to-manage-user-secrets)，Windows 使用[凭据管理器](https://learn.microsoft.com/en-us/windows/win32/api/wincred/nf-wincred-credwritew)。不勾选时只在本次进程中保留。不要在模型名、地址或需求里输入密钥。切换目标地址或接口类型不会复用其他目标的密钥。点击移除会删除本机连接和对应凭据，不会注销服务商的密钥。
+- 「读取模型」经确认后将鉴权信息发往所选服务的模型列表接口，不发送需求。「确认发送」「发送回答」「发送并制作工具」会把选定的模型、指令和本轮文字交给页面所示的服务。远程地址必须使用 HTTPS，HTTP 仅支持本机回环。遇到重定向时停止。本机服务也可能转发给云端，路由平台可能转给其他服务商。请自行核对所选服务的隐私和计费条款。
+- 本机助手可能把内容传给在线服务、消耗额度并按其服务条款记录数据。登录、服务配置和管理策略由助手管理。小令使用独立临时工作目录、标准输入和非交互模式，请求限制工具使用及会话保存，不会修改全局配置。小令不会读取账号令牌。不要把这些限制当成绝对隔离。不要输入个人路径、密钥或私人数据，自动检查不能识别所有敏感内容。取消会丢弃晚到的答复，无法撤回已经发出的请求。
+- 问答草稿保留在本次进程内。生成的脚本和虚构样例单独保存在本机资料库 CreatedTools 下，文件名、大小和目录会检查。已导入的文件需要另行备份。取消、失败或没有通过审核的脚本不会自动运行。AI 生成的建议不能证明脚本安全。
+- 「生成提示词」走本机模板方式，不调用 AI。点击复制会写入系统剪贴板，其他设备或剪贴板管理软件可能同步它。由用户决定是否粘贴给 Codex 或 Claude。试运行会实际执行脚本，遵循现有权限、输出和历史设置。
 - 本机历史会保存经过审核的脚本与执行配置指纹，用于核对测试版本。手动配置备份与工具包不携带该凭据。
 - 社区预览默认仅使用你新填的公开标题和虚构例子，另含平台、已试用说明。不会自动附带私人需求、聊天、路径、输出或运行 ID。可自行选择附上已测试的脚本源码。自动检查不能识别全部敏感内容，发布前务必逐项核对。
 - 选择浏览器时，正文写入剪贴板，标题和足够短且不含源码的介绍可能写入 GitHub 网址及浏览器历史。源码不会放入网址。打开网页还没有完成发布。
@@ -59,8 +64,17 @@ New users can choose a folder to watch, opt into a one-time search or skip disco
 
 Local history may include a run identifier, times, tool ID, configured output location, file name, modification time, size and file identity. This permits a later metadata check without retaining a copy of the report. Disabling output logging affects console text. Clear history to remove these local entries. Configuration backups, portable layouts and toolkits exclude the entries. Older full-library snapshots can still contain history.
 
+## 整理和移除
+
+移出常用只改变当前空间。从资料库移除会清理这些工具的按键和关联运行记录，并保留忽略路径，避免扫描时重新加入。仅移除时会在本次进程中保留最近一批的撤销信息。清空历史或恢复备份会使撤销失效。旧备份不受影响。只有明确选择「移到废纸篓」或「移到回收站」才请求系统移动可核实的脚本。不会上传脚本，不会清空系统废纸篓，也不会删除整个项目或其输出目录。详见[整理工具](Cleanup.md)。
+
 ## 工作空间与分享
 
 工作空间只保存名称、工具编号和顺序。当前空间的常用键会影响桌面小组件。分享包默认只有按键配置和步骤引用；使用者可在预览前单独选择附带已确认的脚本。脚本可能包含个人数据或敏感信息，检查规则无法识别所有内容。接收方选择保存时，副本放在本机资料库的 Toolkits 子目录。删除空间不会删除原文件或这些副本。
 
 On this Mac, names and categories can appear in Spotlight. Optional local history matching reads assistant records only after consent. Toolkit exports include labels and optional instructions. Standalone scripts are opt-in and may contain sensitive information. New keys need review. Removing a workspace does not erase its tools. Nothing is sent to an assistant automatically.
+
+
+### Make with AI
+
+Sign-in and status checks require explicit action. Only explicit sends hand task text to the selected service. Optional API keys are stored in Keychain on Mac or Credential Manager on Windows, scoped to a provider, address and protocol. If remembering is off, the key stays in process memory only. Model lookup authenticates to the chosen endpoint without your task. Local servers or routers can forward requests. The client may send text to an online provider and use paid quota. Review the executable and text before sending. Follow-up requests include this draft and its answers. Creation sends the edited prompt and build requirements. Tinymand does not attach your library, project, clipboard, old chats or logs. The assistant manages sign-in, provider policies and any service-side retention. Canceling discards the response, not the already submitted request. The draft stays in memory. Imported scripts and fictional samples persist under CreatedTools and need a separate backup. Review the code before any test. The local template and clipboard path does not call AI.

@@ -5,7 +5,17 @@ extension Store {
     struct Found { var items: [Tool]; var hint: String? }
     /// Exact words first. Only when they find nothing is the request read as a sentence.
     func find(_ text: String, in items: [Tool]) -> Found {
-        let literal = items.filter { $0.matches(text) }
+        // A common ancestor such as /var/folders must not add unrelated hits for "old".
+        let direct=items.filter { $0.matches(text,includingFolders:false) }
+        if !direct.isEmpty {return Found(items:direct,hint:nil)}
+        let words=text.split(whereSeparator:{$0.isWhitespace})
+        let literal = items.filter { t in
+            guard t.matches(text) else {return false}
+            return words.allSatisfy { part in
+                part.contains("/") || t.matches(String(part),includingFolders:false) ||
+                t.files.contains(where:{$0.split(separator:"/").contains(where:{$0.caseInsensitiveCompare(String(part)) == .orderedSame})})
+            }
+        }
         if !literal.isEmpty { return Found(items:literal,hint:nil) }
         let ask = Ask(text)
         let answer = ask.answer(items,known)

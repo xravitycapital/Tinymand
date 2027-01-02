@@ -1,6 +1,8 @@
 # 小令 Tinymand · 做别的工具 / Make a tool
 
-适用于 Mac 1.5.0 和 Windows 0.4.0。[直接看 Mac 界面](Preview/Make-zh-Hans.png) · [看文件分类案例](https://github.com/xravitycapital/Tinymand/discussions/3) · [English](#english)
+直接问答适用于 Mac 1.6.0 和 Windows 0.5.0。Mac 1.5.0 和 Windows 0.4.0 也能用复制方式。[直接看 Mac 界面](Preview/Make-zh-Hans.png) · [看文件分类案例](https://github.com/xravitycapital/Tinymand/discussions/3) · [English](#english)
+
+第一次用？先点「试用示例（无需 AI）」跑一个三行统计。连接服务、账号与 API 操作见[新手引导](Connect.md)。浏览器聊天订阅不等同于 API 使用权限。
 
 ## 1　说需求
 
@@ -12,7 +14,20 @@
 | 手上有什么？ | 5 份示例文件，两张表、一张图片、两篇文档 |
 | 希望得到什么？ | 3 个文件夹里的分类副本和一份清单 |
 
-选择 **Codex** 或 **Claude**，点「生成提示词」。可以先编辑，再点「复制提示词」，切到你常用的助手粘贴。只使用虚构资料。小令在本机整理文字，不会自动把需求或文件发给助手。切换到其他应用时可以关闭面板，这次的草稿在退出小令前保留。
+从「助手」选择 **Codex、Claude、在线 API 或本机模型**，点「设置 AI」可更换连接。两个入口都不会在打开时联系助手。
+
+### 直接请 AI 帮你做
+
+1. 点 **让 AI 帮我做…**。选 API 时请确认提供商、模型和地址。选择本机助手时，小令在常用安装目录查找 Codex CLI 或 Claude Code。需要兼容并已登录的命令行工具。只有桌面窗口、未登录或版本不兼容时，可以使用下方的复制方式。小令不会替你安装，也不会要求你把密码或密钥填进来。
+2. 先看助手名称、需求和费用提醒。展开「查看发送内容」可以检查本机程序位置以及本轮将交给它的完整文字。确认无误后再点 **确认发送**。例如你写「整理下载的文件」，AI 可以追问「按类型还是按日期？」。有推荐答案时可点选再编辑，也能在小令里回答「按类型，保留原件」，点 **发送回答**。每一轮都由你主动发送，最多三轮追问，需求明确时可以直接得到提示词。
+3. 检查并修改 AI 生成的提示词。点 **发送并制作工具** 后，本轮只交给所选助手最终提示词和制作要求。等待期间可取消。取消会停止本机等待，不能撤回已发送的文字或费用。
+4. 接收合格的回复后，小令会在本机工具库的 CreatedTools 下新建独立文件夹，保存入口脚本和可选的虚构样例，并将工具加入当前空间。直接进入「导入试用」的审核页。不会自动授权、试运行或发帖。检查脚本和权限后再点「确认并保留按键」。想再做一个工具，可回到「说需求」并点「清空…」。
+
+每次请求都可能使用在线服务或消耗额度。仅填写虚构例子，不要输入个人路径、真实数据和密钥。详见[数据与权限](Privacy.md)。[发送前界面](Preview/Assistant-zh-Hans.png) · [制作前界面](Preview/Brief-zh-Hans.png)
+
+### 自己复制给助手
+
+选 **生成提示词** 可以在本机生成模板、编辑并复制给任意助手。小令不会调用 AI。做好后把脚本或文件夹拖回来。关掉面板再回来，草稿会保留到退出小令前。
 
 ## 2　导入试用
 
@@ -45,7 +60,9 @@
 
 Open the menu bar or tray star and choose **Make a tool** next to Search. Only the first field is required. Try the example, select Codex or Claude, generate and edit the prompt, then copy it into the assistant. No request is sent automatically.
 
-Bring the finished file or folder back to **Import & test**. Choose one script or drag a folder with a single entry script at the top. Review it before approving. **Test run executes real code under your account.** Work with sample inputs and verify the result. If you receive a toolkit, use Import toolkit instead.
+[Try the no-account sample or connect an API or local model](Connect.md#english). For a conversation through a local CLI, choose **Make with AI…** with a signed-in [Codex CLI](https://developers.openai.com/codex/noninteractive/) or [Claude Code](https://code.claude.com/docs/en/cli-reference) in a supported location. Review the online service notice and expand **See what will be sent** to inspect the executable and outgoing text. Confirm each request. Answer up to three clarifying questions, then edit the proposed prompt. Only **Send and create tool** requests the script. Text may reach a paid service. Use fictional examples. Cancellation cannot recall a request. A valid tool is added to the current space for review with no approval or execution. The manual copy route remains available. [Confirmation](Preview/Assistant-en.png) · [Editable prompt](Preview/Brief-en.png)
+
+If you chose the manual route, bring the finished file or folder back to **Import & test**. Choose one script or drag a folder with a single entry script at the top. Review it before approving. **Test run executes real code under your account.** Work with sample inputs and verify the result. If you receive a toolkit, use Import toolkit instead.
 
 Review your public title and a fictional example. Private prompts and logs are excluded. You may opt in to publishing one tested script as readable source. Do not include credentials, personal paths or real files. The tool must have a current successful run. Services, workflows and interactive forms remain in their existing management flows.
 

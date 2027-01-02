@@ -106,7 +106,7 @@ import Carbon.HIToolbox
             if store.sheet != nil && store.host == .library { store.show() } else { pad?.open() }
         }
     }
-    func applicationWillTerminate(_ notification: Notification) { store.rememberPosition() }
+    func applicationWillTerminate(_ notification: Notification) { store.assistantTask?.cancel(); store.rememberPosition() }
     @objc private func switched(_ note: Notification) {
         if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication, app == .current { return }
         pad?.away()

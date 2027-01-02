@@ -19,6 +19,7 @@ extension Store {
         }
         _ = try library.replaceSafely(draft)
         libraryRevision = UUID()
+        removalReceipt=nil
         factGeneration += 1
         traceTask?.cancel(); traceTask = nil
         tracing = []

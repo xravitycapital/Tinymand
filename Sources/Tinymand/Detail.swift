@@ -15,6 +15,7 @@ struct Detail: View {
                 Button(L("编辑")) { store.sheet = .edit(item) }.buttonStyle(.plain).foregroundStyle(Color.muted)
                     .padding(.horizontal,6).disabled(running)
                 SmallButton(icon:"square.and.arrow.up",name:L("只分享这个工具")) { store.present(.exportKit(item.id)) }.disabled(item.isArchived)
+                SmallButton(icon:"trash",name:L("移除或删除…")) {store.remove(item)}
                 Menu {
                     if !item.isWorkflow { Button(L("在访达中显示")) { reveal(item.path) } }
                     Button(item.isScript ? L("查看文件内容") : L("查看目标")) { store.review(item) }
@@ -24,8 +25,6 @@ struct Detail: View {
                     if !item.approved.isEmpty {
                         Button(L("取消确认，下次再问我")) { var t = item; t.approved = [:]; store.put(t); store.check() }.disabled(running)
                     }
-                    Divider()
-                    Button(L("从小令移除…"),role:.destructive) { store.remove(item) }.disabled(running)
                 } label: { Image(systemName:"ellipsis").font(.system(size:14)).frame(width:24,height:28) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().tint(.muted).help(L("更多操作"))
             }.padding(.horizontal,17).padding(.top,33).padding(.bottom,4)
@@ -233,6 +232,15 @@ struct RecordView: View {
 }
 struct History: View {
     @EnvironmentObject var store: Store
+    @State private var query=""
+    @State private var failures=false
+    private var filtered:[HubCore.Record] {
+        let term=query.trimmingCharacters(in:.whitespacesAndNewlines)
+        return store.data.history.filter { entry in
+            (!failures || entry.failed) && (term.isEmpty || entry.title.localizedStandardContains(term)
+                || entry.id.uuidString.localizedStandardContains(term) || L(entry.result).localizedStandardContains(term))
+        }
+    }
     var body: some View {
         VStack(alignment:.leading,spacing:18) {
             HStack {
@@ -240,17 +248,24 @@ struct History: View {
                 Spacer()
                 Button(L("清空…")) {
                     if store.confirm(L("清空全部历史？"),L("将删除所有已保存的输出和运行记录。"),L("清空")) {
-                        store.data.history = []; store.completedResult = nil; store.trouble = nil; store.save()
+                        store.removalReceipt=nil;store.data.history = []; store.completedResult = nil; store.trouble = nil; store.save()
                     }
                 }.disabled(store.data.history.isEmpty)
                 Button(L("完成")) { store.sheet = nil }.keyboardShortcut(.cancelAction)
             }
             Text(L("保留最近 150 次记录。展开可查看应用内运行的输出，单次最多保留末尾 32 KB。")).foregroundStyle(Color.muted)
+            HStack {
+                TextField(L("搜索工具"),text:$query).textFieldStyle(.roundedBorder)
+                if !query.isEmpty {SmallButton(icon:"xmark.circle.fill",name:L("清除")){query=""}}
+                Toggle(L("仅看失败"),isOn:$failures)
+                Text(String(filtered.count)).monospacedDigit().foregroundStyle(Color.muted)
+            }
             Rule()
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:15) {
                     if store.data.history.isEmpty { Text(L("暂无运行记录")).foregroundStyle(Color.muted) }
-                    ForEach(store.data.history) { record in
+                    else if filtered.isEmpty { Button(L("清除筛选")) {query="";failures=false} }
+                    ForEach(filtered) { record in
                         RecordView(record:record,showTitle:true)
                         Rule()
                     }

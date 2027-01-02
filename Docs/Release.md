@@ -1,4 +1,25 @@
-# 小令 Tinymand · 1.5.0
+# 小令 Tinymand · Mac 1.6.0 和 Windows 0.5.0
+
+构建 160 · [Mac 正式版](https://github.com/xravitycapital/Tinymand/releases/tag/v1.6.0) · [Windows 正式版](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.5.0) · [使用步骤](Make.md) · [隐私说明](Privacy.md)
+
+- 新增[批量整理](Cleanup.md)。支持多选、范围选择、按当前筛选全选、批量加入和移出常用。单项和多项共用同一份移除预览，保留文件可撤销，移动真实脚本需要明确选择。
+- 搜索优先匹配名称和文件名，运行历史可搜索并仅查看失败项。
+
+- [新手引导](Connect.md)提供三次点击的离线样例。可以直接导入、展开查找或为新空间使用默认名称。
+- 「设置 AI」提供 Codex CLI、Claude Code、OpenAI、Claude API、DeepSeek、Gemini、OpenRouter、Qwen、Ollama、LM Studio 和自定义 API。支持 Chat Completions、Responses 和 Messages 三类文本接口。示例模型可修改，账号实际可用性以服务商为准。
+- 保留原有生成和复制提示词入口。新的「让 AI 帮我做…」可使用已登录的 Codex CLI 或 Claude Code，问清需求并整理一份能修改的提示词。
+- 每次联系前提示会把文字交给在线服务，支持预览、取消和回到复制方式。最终制作需要单独确认，完成后自动导入待审核工具。创建、试用、分享相互独立。
+- 面向单个脚本，附带最多 8 个小型虚构文本样例。工具文件保存在本机，需要单独备份。
+
+The new optional assistant path asks for confirmation before each online request and imports a single generated script for review. Manual copy is still available. No automatic approval, execution or sharing.
+
+### 1.6.0 · Getting started and cleanup
+
+Start with a three-line offline example. Connect a local assistant or compatible model service, review each request, and check the resulting script before running it. Select multiple tools to update your pad, remove registrations with undo or move eligible scripts to the system bin. Filtering by failed runs and searching by run ID are available in history.
+
+Mac 需要 Apple 芯片及 macOS 15 或以上版本。DMG 已签名并通过 Apple 公证。[Windows 11 x64 便携 ZIP](https://github.com/xravitycapital/Tinymand-Windows-Releases/releases/tag/v0.5.0) 未签名。升级前备份配置和脚本，关闭旧版，按[安装说明](Install.md)操作。离线工具无需账号，外部 AI 服务可能收费。
+
+## 小令 Tinymand · 1.5.0
 
 小令，Mac 菜单栏遥控器。
 

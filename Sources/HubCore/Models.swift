@@ -57,10 +57,11 @@ public struct Tool: Codable, Identifiable, Equatable, Sendable {
         self.port = port
         self.mode = mode
     }
-    public func matches(_ query: String) -> Bool {
+    public func matches(_ query:String,includingFolders:Bool=true) -> Bool {
+        let targets=includingFolders ? files:files.map{($0 as NSString).lastPathComponent}
         let chats = files.compactMap { origins?[$0] }.map { $0.title + " " + $0.thread + " " + $0.client.rawValue }
         let past = files.compactMap { background?[$0] }.map { [$0.title,$0.ask ?? "",$0.told ?? "",$0.source].joined(separator:" ") }
-        let text = ([title, formerTitle ?? "", category, note, keyTitle ?? "", importedKitName ?? "", port.map(String.init) ?? ""] + files + chats + past).joined(separator: " ")
+        let text = ([title, formerTitle ?? "", category, note, keyTitle ?? "", importedKitName ?? "", port.map(String.init) ?? ""] + targets + chats + past).joined(separator: " ")
         return query.split(whereSeparator: { $0.isWhitespace }).allSatisfy { text.localizedStandardContains($0) }
     }
     public func trusts(_ files: [Script]) -> Bool {
@@ -133,12 +134,19 @@ public struct Catalog: Codable, Sendable {
         return items.count - before
     }
     public mutating func remove(_ item: Tool) {
-        replaceReference(item.id)
-        settle(item.id)
-        ignored = Array(Set(ignored + item.files))
-        items.removeAll { $0.id == item.id }
-        history.removeAll { $0.tool == item.id }
-        counts?[item.id.uuidString] = nil
+        remove(ids:[item.id])
+    }
+    /// Only remove registrations. File operations are explicit and handled separately.
+    public mutating func remove(ids:Set<UUID>) {
+        guard !ids.isEmpty else {return}
+        let paths=items.filter {ids.contains($0.id) && !$0.isWorkflow}.flatMap(\.files)
+        for i in spaces.indices {workspaces?[i].toolIDs.removeAll{ids.contains($0)}}
+        arrivals?.removeAll{ids.contains($0)}
+        var known=Set(ignored)
+        for path in paths where known.insert(path).inserted {ignored.append(path)}
+        items.removeAll{ids.contains($0.id)}
+        history.removeAll{ids.contains($0.tool)}
+        for id in ids {counts?[id.uuidString]=nil}
     }
     public mutating func record(_ entry: Record) {
         var entry = entry

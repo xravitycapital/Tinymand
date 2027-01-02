@@ -36,6 +36,7 @@ enum SectionID: Hashable {
 }
 enum Panel: Identifiable {
     case maintenance, projects, maker
+    case removal(RemovalPlan)
     case flow(Tool), target(Tool), layout(HubCore.Layout), input(Tool, NamePrompt)
     case space(Workspace?), exportKit(UUID?), importKit(ToolKit)
     case fix(Tool,HubCore.Record), diagnosis(Tool,Readiness,PageIssue?)
@@ -51,6 +52,7 @@ enum Panel: Identifiable {
         switch self {
         case .projects: "projects"
         case .maker: "maker"
+        case .removal(let plan): "remove-"+plan.id.uuidString
         case .maintenance: "maintenance"
         case .input(let t,_): "input-" + t.id.uuidString
         case .target(let t): "target-" + t.id.uuidString
@@ -74,8 +76,14 @@ enum FilterType: String, CaseIterable { case all = "全部", command = "脚本",
 
 @MainActor
 final class Store: ObservableObject {
-    @Published var data = Catalog()
+    @Published var selection=ToolSelection()
+    @Published var removalReceipt:RemovalReceipt?
+    @Published var data = Catalog() {
+        didSet { if oldValue.activeSpace != data.activeSpace {selection.reset()} }
+    }
     @Published var maker = MakerDraft()
+    lazy var connections=AIConnections(folder:library.folder,system:refreshEnabled)
+    var assistantTask:Task<Void,Never>?
     let community = CommunityDelivery()
     @Published var language = LocaleSettings.preference
     var languageChanged: (() -> Void)?
@@ -83,7 +91,7 @@ final class Store: ObservableObject {
     @Published var discovery: DiscoveryStatus?
     var sweepTask: Task<Void,Never>?
     var sweepID = UUID()
-    @Published var modeFilter: ModeAdvice?
+    @Published var modeFilter: ModeAdvice? {didSet {if oldValue != modeFilter {selection.reset(keepingMode:true)}}}
     var quietCount: Int { data.items.filter { !$0.isArchived && $0.mode == .terminal && [.canRunQuietly,.inputForm].contains(facts[$0.id]?.advice) }.count }
     @Published var order: ToolOrder = .normal
     @Published var facts: [UUID:ToolFacts] = [:]
@@ -96,9 +104,9 @@ final class Store: ObservableObject {
     var traceToken = UUID()
     @Published var tracing = Set<UUID>()
     @Published var selected: UUID?
-    @Published var scope: SectionID = .all
-    @Published var query = ""
-    @Published var kind: FilterType = .all
+    @Published var scope: SectionID = .all {didSet {if oldValue != scope {selection.reset(keepingMode:false)}}}
+    @Published var query = "" {didSet {if oldValue != query {selection.reset(keepingMode:true)}}}
+    @Published var kind: FilterType = .all {didSet {if oldValue != kind {selection.reset(keepingMode:true)}}}
     /// Panels open where the user is working. Pad actions stay on the pad when they fit.
     enum Host { case pad, library }
     @Published var sheet: Panel? { didSet { if let sheet { host = (onPad || (oldValue != nil && host == .pad)) && sheet.fitsPad ? .pad : .library } } }
@@ -306,6 +314,7 @@ final class Store: ObservableObject {
     }
     private var listed: [Tool] {
         let here = data.items.filter {
+            (!selection.unused || ($0.isScript && data.usage($0).total==0 && !active($0))) &&
             (scope != .modes || modeFilter == nil || (facts[$0.id]?.advice ?? .unknown) == modeFilter) && (includes($0, in: scope) || ($0.isArchived && scope == .all && !query.isEmpty)) && (kind == .all || ($0.isService ? kind == .service : ($0.isScript ? kind == .command : kind == .other)))
         }
         if scope == .stars && order == .normal {
@@ -347,6 +356,7 @@ final class Store: ObservableObject {
     func pending(_ tool: Tool) -> Bool { tool.approved.isEmpty || changed.contains(tool.id) }
     func active(_ tool: Tool) -> Bool { live(tool).active || online.contains(tool.id) || busy(tool) }
     func navigate(_ section: SectionID) {
+        selection.reset()
         scope = section; modeFilter = nil; order = .normal; query = ""; kind = .all; selected = visible.first?.id
     }
     private var libraryWindow: NSWindow? {
@@ -573,17 +583,7 @@ final class Store: ObservableObject {
         put(updated); sheet = nil; navigate(item.isArchived ? .shelf : .all); selected = item.id; refreshFacts()
         check()
     }
-    func remove(_ tool: Tool) {
-        guard !busy(tool),
-              confirm(L("移除「%@」？", "\(tool.title)"),L("只从小令里移除，原文件还在。以后想用可以手动加回来。"),L("移除")) else { return }
-        if let flow = data.items.first(where:{ $0.action?.steps.contains(tool.id) == true }) {
-            alert(L("工作流正在引用此项"),flow.title); return
-        }
-        resetWeb(tool.id)
-        if completedResult?.run.id == tool.id { completedResult = nil }
-        data.remove(tool); save(); refreshFacts()
-        if case .group(let name) = scope, !categories.contains(name) { navigate(.all) }
-    }
+    func remove(_ tool:Tool) {requestRemoval([tool])}
     func check() {
         guard refreshEnabled, !checking else { return }
         let catalog = data, memory = memory

@@ -207,6 +207,7 @@ struct Preferences: View {
                 Toggle(isOn:$spotlight) { Text(L("在聚焦搜索里找到工具")); Text(L("只登记名称和说明，不含路径")) }
                     .onChange(of:spotlight) { _,_ in store.surface.publish(store) }
                 LanguagePicker()
+                Button(L("设置 AI")) {store.openAISetup()}
                 Toggle(L("在 Dock 保留小令"),isOn:$keepInDock)
                 Button(L("修复菜单栏图标")) { store.repairIcon?() }
             }
